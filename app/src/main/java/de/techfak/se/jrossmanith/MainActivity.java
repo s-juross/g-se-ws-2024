@@ -14,7 +14,6 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 
 import java.io.BufferedReader;
@@ -49,25 +48,62 @@ public class MainActivity extends AppCompatActivity {
         for (int i = 0; i<l_geo.size(); i++) {
             // load JSON-file
             String json = "maps/" + l_geo.get(i);
-            Log.i(tag, "Contents of Geojson file " + json + ":");
+            //Log.i(tag, "Contents of Geojson file " + json + ":");
             BufferedReader br = new BufferedReader(new InputStreamReader(getFileInputStream(json)));
             String jsonContent = br.lines().collect(Collectors.joining());
             // initiate Object Mapper
             ObjectMapper om = new ObjectMapper();
             try {
                 JsonNode root = om.readTree(jsonContent);
+                POIGraph graph = new POIGraph();
+                POIGraph graph_cor = new POIGraph();
                 // iterate over every point and line
                 for (JsonNode jn : root.get("features")) {
-                    // Typen lesen
+                    // read type
                     String featureType = jn.get("geometry").get("type").asText();
+                    //Log.i(tag, "featureType:" + featureType);
                     if (featureType.equals("Point")) {
-                        //  Koordinaten lesen
+                        //  read coordinates
                         BigDecimal lat = jn.get("geometry").get("coordinates").get(0).decimalValue();
                         BigDecimal lon = jn.get("geometry").get("coordinates").get(1).decimalValue();
-                        // Namen lesen
+                        // read names
                         String name = jn.get("properties").get("name").asText();
-                        Log.i(tag, "Name: " + name + ", Lat: " + lat + ", Long: " + lon);
+                        //Log.i(tag, "Name: " + name + ", Lat: " + lat + ", Long: " + lon);
+                        if (json.equals("maps/small.geojson")) {
+                            graph.addPointOfInterest(name, lat, lon);
+                        }
+                        if (json.equals("maps/corrupted.geojson")) {
+                            graph_cor.addPointOfInterest(name, lat, lon);
+                        }
+
                     }
+                    else if (json.equals("maps/small.geojson") && featureType.equals("LineString")) {
+                        String name1 = jn.get("properties").get("routePoints").get("p1").asText();
+                        String name2 = jn.get("properties").get("routePoints").get("p2").asText();
+                        JsonNode transportation;
+                        transportation = jn.get("properties").get("typeId");
+                        for (JsonNode vehicle : transportation) {
+                            graph.addConnection(name1, name2, String.valueOf(vehicle));
+                        }
+                    }
+                    else if (json.equals("maps/corrupted.geojson") && featureType.equals("LineString")) {
+                        String name1 = jn.get("properties").get("routePoints").get("p1").asText();
+                        String name2 = jn.get("properties").get("routePoints").get("p2").asText();
+                        JsonNode transportation;
+                        transportation = jn.get("properties").get("typeId");
+                        for (JsonNode vehicle : transportation) {
+                            graph_cor.addConnection(name1, name2, String.valueOf(vehicle));
+                        }
+                    }
+                }
+                // Graph von corrupt_geojson und small_geojson anzeigen
+                if (json.equals("maps/corrupted.geojson")) {
+                    graph_cor.displayGraph(tag, "corrupted");
+                    Log.i(tag, "");
+
+                }
+                if (json.equals("maps/small.geojson")) {
+                    graph.displayGraph(tag, "small");
                 }
             } catch (JsonProcessingException e) {
                 e.printStackTrace();
