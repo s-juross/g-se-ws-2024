@@ -13,8 +13,8 @@ public class Coordinate {
     }
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {return true;}
+        if (o == null || getClass() != o.getClass()) {return false;}
         Coordinate that = (Coordinate) o;
         return lon.equals(that.lon) && lat.equals(that.lat);
     }

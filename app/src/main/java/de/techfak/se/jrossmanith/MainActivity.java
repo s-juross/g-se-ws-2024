@@ -35,7 +35,7 @@ public class MainActivity extends AppCompatActivity {
         l_geo = new ArrayList<>();
         if (!l.isEmpty()) {
             Log.v(tag, "All geojson files in the directory maps:");
-            for (int i=0; i<l.size() ; i++) {
+            for (int i = 0; i < l.size() ; i++) {
                 if (isGeojson(l.get(i))) {
                     l_geo.add(l.get(i));
                     Log.v(tag, "Folder " + (i+1) + ": " + l.get(i));
