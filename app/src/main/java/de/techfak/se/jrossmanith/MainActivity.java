@@ -4,6 +4,8 @@ import androidx.appcompat.app.AppCompatActivity; // Basisklasse für Aktivitäte
 
 import android.os.Bundle; // Bundle ist spezielle Datenstruktur, die Schlüssel-Wertpaare speichert.
 import android.util.Log; // für Log Nachrichten
+import android.widget.ArrayAdapter;
+import android.widget.Spinner;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -33,6 +35,8 @@ public class MainActivity extends AppCompatActivity {
         List<String> l = getFolder("maps");
         ArrayList<String> l_geo;
         l_geo = new ArrayList<>();
+        Spinner spinner = findViewById(R.id.spinner_map);
+
         if (!l.isEmpty()) {
             Log.v(tag, "All geojson files in the directory maps:");
             for (int i = 0; i < l.size() ; i++) {
@@ -41,6 +45,11 @@ public class MainActivity extends AppCompatActivity {
                     Log.v(tag, "Folder " + (i+1) + ": " + l.get(i));
                 }
             }
+            ArrayAdapter adapter = new ArrayAdapter(
+                    this,
+                    androidx.appcompat.R.layout.support_simple_spinner_dropdown_item, l_geo.toArray()
+            );
+            spinner.setAdapter(adapter);
         }
         else {
             Log.v(tag, "The directory maps is empty.");
