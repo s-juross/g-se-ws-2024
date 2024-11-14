@@ -60,14 +60,8 @@ public class MainActivity extends AppCompatActivity {
                     // Ein neues Element wurde ausgewählt.
                     String selectedItem = spinner.getSelectedItem().toString();
                     Log.i(tag, selectedItem);
-                    /*if(!isGeojson(selectedItem)) {
-                        throw new NoMapSelectedException("Es ist keine Karte ausgewählt worden. " +
-                                "Bitte wähle eine Karte aus!");
-                    }*/
                 }
                 public void onNothingSelected(AdapterView<?> parent) {
-                    // Es wurde kein Element ausgewählt.
-                    // hier dann NoMapSelectedException
                 }
             });
 
@@ -198,13 +192,16 @@ public class MainActivity extends AppCompatActivity {
         Intent intent = new Intent(this, Startansicht.class);
         String selectedItem =  spinner.getSelectedItem().toString();
         Log.i(tag, selectedItem);
-        if(!isGeojson(selectedItem)) {
-            Log.e(tag, "NoMapSelectedException");
-            throw new NoMapSelectedException("Es ist keine Karte ausgewählt worden. " +
+        try {
+            if (!isGeojson(selectedItem)) {
+                Log.e(tag, "NoMapSelectedException");
+                throw new NoMapSelectedException("Es ist keine Karte ausgewählt worden. " +
+                        "Bitte wähle eine Karte aus!");
+            }
+        } catch (NoMapSelectedException n) {
+            Log.e(tag, "Es ist keine Karte ausgewählt worden." +
                     "Bitte wähle eine Karte aus!");
         }
-        intent.putExtra("Json",selectedItem);
-        startActivity(intent);
-        //Log.i(tag, "onClick!");
+
     }
 }

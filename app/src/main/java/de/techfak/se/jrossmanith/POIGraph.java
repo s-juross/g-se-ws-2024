@@ -1,5 +1,8 @@
 package de.techfak.se.jrossmanith;
 
+import static androidx.core.content.ContextCompat.startActivity;
+
+import android.content.Intent;
 import android.util.Log;
 
 import java.math.BigDecimal;
@@ -34,29 +37,28 @@ class POIGraph {
     }
 
     // Methode zur Anzeige aller POIs und ihrer Verbindungen
-    public void displayGraph(String tag, String name) {
-        if (name.equals("corrupted")) {
-            Log.i(tag, "Diese POIs aus der corrupted.geojson Datei besitzen keine Verbindungen:");
-            for (PointOfInterest poi : poiMap.values()) {
-                if (poi.getConnections().isEmpty()) {
-                    Log.i(tag, poi.toString());
-                }
-            }
-        }
-        else {
-            Log.i(tag, "Graph aus Datei " + name);
-            for (PointOfInterest poi : poiMap.values()) {
-                Log.i(tag, poi.toString());
-                if (!poi.getConnections().isEmpty()) {
-                    for (Connection connection : poi.getConnections()) {
-                        Log.i(tag, connection.toString());
+    public void displayGraph(String tag, String name) throws CorruptedMapException{
+            if (name.equals("corrupted")) {
+                Log.i(tag, "Diese POIs aus der corrupted.geojson Datei besitzen keine Verbindungen:");
+                for (PointOfInterest poi : poiMap.values()) {
+                    if (poi.getConnections().isEmpty()) {
+                        Log.i(tag, poi.toString());
                     }
                 }
-                else {
-                    Log.i(tag, "Es gibt keine Verbindungen.");
+            } else {
+                Log.i(tag, "Graph aus Datei " + name);
+                for (PointOfInterest poi : poiMap.values()) {
+                    Log.i(tag, poi.toString());
+                    if (!poi.getConnections().isEmpty()) {
+                        for (Connection connection : poi.getConnections()) {
+                            Log.i(tag, connection.toString());
+                        }
+                    } else {
+                        Log.i(tag, "Es gibt keine Verbindungen.");
+                    }
                 }
             }
-        }
+
     }
 }
 
