@@ -32,7 +32,6 @@ public class PointOfInterest {
     public List<Connection> getConnections() {
         return connections;
     }
-
     public void addConnection(Connection connection) {
         connections.add(connection);
     }

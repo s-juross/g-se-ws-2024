@@ -9,7 +9,7 @@ buildscript {
         }
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:8.6.0'
+        classpath 'com.android.tools.build:gradle:8.7.0'
         classpath "io.freefair.gradle:android-gradle-plugins:7.2.0-m1"
 
         // NOTE: Do not place your application dependencies here; they belong
@@ -18,7 +18,7 @@ buildscript {
 }
 
 plugins {
-    id 'com.android.application' version '8.6.0' apply false
+    id 'com.android.application' version '8.7.0' apply false
 }
 
 subprojects {

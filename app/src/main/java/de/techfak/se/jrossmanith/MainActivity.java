@@ -2,8 +2,12 @@ package de.techfak.se.jrossmanith;
 
 import androidx.appcompat.app.AppCompatActivity; // Basisklasse für Aktivitäten in Android-Apps
 
+import android.content.Intent;
 import android.os.Bundle; // Bundle ist spezielle Datenstruktur, die Schlüssel-Wertpaare speichert.
 import android.util.Log; // für Log Nachrichten
+import android.view.View;
+import android.widget.Adapter;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Spinner;
 
@@ -33,8 +37,9 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         List<String> l = getFolder("maps");
-        ArrayList<String> l_geo;
-        l_geo = new ArrayList<>();
+        ArrayList<String> l_geo = new ArrayList<>();
+        String s = "Karte";
+        l_geo.add(s);
         Spinner spinner = findViewById(R.id.spinner_map);
 
         if (!l.isEmpty()) {
@@ -46,15 +51,31 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
             ArrayAdapter adapter = new ArrayAdapter(
-                    this,
-                    androidx.appcompat.R.layout.support_simple_spinner_dropdown_item, l_geo.toArray()
-            );
+                this,
+                androidx.appcompat.R.layout.support_simple_spinner_dropdown_item, l_geo.toArray());
             spinner.setAdapter(adapter);
+            spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                @Override
+                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                    // Ein neues Element wurde ausgewählt.
+                    String selectedItem = spinner.getSelectedItem().toString();
+                    Log.i(tag, selectedItem);
+                    /*if(!isGeojson(selectedItem)) {
+                        throw new NoMapSelectedException("Es ist keine Karte ausgewählt worden. " +
+                                "Bitte wähle eine Karte aus!");
+                    }*/
+                }
+                public void onNothingSelected(AdapterView<?> parent) {
+                    // Es wurde kein Element ausgewählt.
+                    // hier dann NoMapSelectedException
+                }
+            });
+
         }
         else {
             Log.v(tag, "The directory maps is empty.");
         }
-        for (int i = 0; i<l_geo.size(); i++) {
+        /*for (int i = 0; i<l_geo.size(); i++) {
             // load JSON-file
             String json = "maps/" + l_geo.get(i);
             //Log.i(tag, "Contents of Geojson file " + json + ":");
@@ -118,7 +139,7 @@ public class MainActivity extends AppCompatActivity {
                 e.printStackTrace();
                 Log.e(tag, "Die Geojson-Datei ist leer!");
             }
-        }
+        }*/
     }
 
     /**
@@ -169,5 +190,21 @@ public class MainActivity extends AppCompatActivity {
         } catch (IOException e) {
             return null;
         }
+    }
+
+    public void goToAnotherActivity(View view) {
+        // Evtl. auch Snackbar nutzen
+        Spinner spinner = findViewById(R.id.spinner_map);
+        Intent intent = new Intent(this, Startansicht.class);
+        String selectedItem =  spinner.getSelectedItem().toString();
+        Log.i(tag, selectedItem);
+        if(!isGeojson(selectedItem)) {
+            Log.e(tag, "NoMapSelectedException");
+            throw new NoMapSelectedException("Es ist keine Karte ausgewählt worden. " +
+                    "Bitte wähle eine Karte aus!");
+        }
+        intent.putExtra("Json",selectedItem);
+        startActivity(intent);
+        //Log.i(tag, "onClick!");
     }
 }

@@ -8,7 +8,7 @@ import java.util.Map;
 
 // Klasse für den Graphen, der die POIs und deren Verbindungen speichert
 class POIGraph {
-    private Map<String, PointOfInterest> poiMap;
+    Map<String, PointOfInterest> poiMap;
 
     public POIGraph() {
         poiMap = new HashMap<>();
