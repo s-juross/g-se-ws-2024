@@ -10,6 +10,7 @@ import android.widget.Adapter;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Spinner;
+import android.widget.TextView;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -59,12 +60,11 @@ public class MainActivity extends AppCompatActivity {
                 public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                     // Ein neues Element wurde ausgewählt.
                     String selectedItem = spinner.getSelectedItem().toString();
-                    Log.i(tag, selectedItem);
+                    //Log.i(tag, selectedItem);
                 }
                 public void onNothingSelected(AdapterView<?> parent) {
                 }
             });
-
         }
         else {
             Log.v(tag, "The directory maps is empty.");
@@ -189,18 +189,25 @@ public class MainActivity extends AppCompatActivity {
     public void goToAnotherActivity(View view) {
         // Evtl. auch Snackbar nutzen
         Spinner spinner = findViewById(R.id.spinner_map);
-        Intent intent = new Intent(this, Startansicht.class);
         String selectedItem =  spinner.getSelectedItem().toString();
-        Log.i(tag, selectedItem);
+        Log.i(tag, "selected in goToAnotheractivity: " + selectedItem);
         try {
             if (!isGeojson(selectedItem)) {
                 Log.e(tag, "NoMapSelectedException");
                 throw new NoMapSelectedException("Es ist keine Karte ausgewählt worden. " +
                         "Bitte wähle eine Karte aus!");
             }
+            else {
+                //hier startet er keine neue Aktivity
+                Intent intent = new Intent(this, Startansicht.class);
+                intent.putExtra("Json", selectedItem);
+                startActivity(intent);
+            }
         } catch (NoMapSelectedException n) {
             Log.e(tag, "Es ist keine Karte ausgewählt worden." +
                     "Bitte wähle eine Karte aus!");
+            TextView error = findViewById(R.id.error_message);
+            error.setText("Es ist keine Karte ausgewählt worden. Bitte wähle eine Karte aus!");
         }
 
     }

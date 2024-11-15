@@ -63,28 +63,33 @@ public class Startansicht extends AppCompatActivity {
                 }
             }
             // Graph von  anzeigen
-            graph.displayGraph(tag, "Graph");
+            //graph.displayGraph(tag, "Graph");
             // test for corrupted POIs and try/catch them.
             try {
                 for (PointOfInterest poi : graph.poiMap.values()) {
                     if (poi.getConnections().isEmpty()) {
-                        throw new CorruptedMapException("Die Karte ist korrupt. Bitte wähle eine andere!");
+                        Log.e(tag, "CorruptedDings");
+                        throw new CorruptedMapException("Die Karte ist korrupt.");
                     }
                 }
+                TextView start = findViewById(R.id.startingpoint);
+                ArrayList<String> g = new ArrayList<>(graph.poiMap.keySet());
+                Random random = new Random();
+                int r = random.nextInt(g.size());
+                String s = g.get(r);
+                Log.i(tag, "Random point: " + s);
+                // funktioniert noch nicht
+                start.setText(s);
             } catch(CorruptedMapException c) {
-                Log.i(tag, "CorruptedMapException");
+                Log.e(tag, "CorruptedMapException");
+                TextView error = findViewById(R.id.error_message);
+                error.setText("Die Karte ist korrupt. Bitte wähle eine andere!");
                 Intent intent = new Intent(this, MainActivity.class);
                 startActivity(intent);
             }
         } catch (JsonProcessingException e) {
             Log.e(tag, "Die Geojson-Datei ist leer!");
         }
-        /*TextView start = findViewById(R.id.startingpoint);
-        ArrayList<String> g = new ArrayList<>(graph.poiMap.keySet());
-        Random random = new Random(g.size());
-        Log.i(tag, "Random point: " + g.get(random.nextInt()));
-        // funktioniert noch nicht
-        start.setText(g.get(random.nextInt()));*/
     }
     public InputStream getFileInputStream(String path) {
         if (path == null) {
