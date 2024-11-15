@@ -41,4 +41,15 @@
         tools:layout_editor_absoluteX="1dp"
         tools:layout_editor_absoluteY="233dp" />
 
+    <Button
+        android:id="@+id/end_move"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Zug beenden"
+        tools:layout_editor_absoluteX="149dp"
+        tools:layout_editor_absoluteY="393dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        tools:ignore="HardcodedText" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>
