@@ -60,7 +60,6 @@ public class MainActivity extends AppCompatActivity {
                 public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                     // Ein neues Element wurde ausgewählt.
                     String selectedItem = spinner.getSelectedItem().toString();
-                    //Log.i(tag, selectedItem);
                 }
                 public void onNothingSelected(AdapterView<?> parent) {
                 }

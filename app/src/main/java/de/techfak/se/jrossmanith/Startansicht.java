@@ -5,6 +5,10 @@ import static androidx.core.content.ContextCompat.startActivity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -78,8 +82,24 @@ public class Startansicht extends AppCompatActivity {
                 int r = random.nextInt(g.size());
                 String s = g.get(r);
                 Log.i(tag, "Random point: " + s);
-                // funktioniert noch nicht
                 start.setText(s);
+                // nun alle erreichbaren POIs anzeigen
+                PointOfInterest poi_start = graph.poiMap.get(s);
+                List<Connection> con_start = poi_start.getConnections();
+                Spinner spinner_con = findViewById(R.id.connection_start);
+                ArrayAdapter adapter = new ArrayAdapter(
+                        this,
+                        androidx.appcompat.R.layout.support_simple_spinner_dropdown_item, con_start.toArray());
+                spinner_con.setAdapter(adapter);
+                spinner_con.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                    @Override
+                    public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                        // Ein neues Element wurde ausgewählt.
+                        String selectedItem = spinner_con.getSelectedItem().toString();
+                    }
+                    public void onNothingSelected(AdapterView<?> parent) {
+                    }
+                });
             } catch(CorruptedMapException c) {
                 Log.e(tag, "CorruptedMapException");
                 TextView error = findViewById(R.id.error_message);
