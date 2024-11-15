@@ -37,7 +37,7 @@ class POIGraph {
     }
 
     // Methode zur Anzeige aller POIs und ihrer Verbindungen
-    public void displayGraph(String tag, String name) throws CorruptedMapException{
+    public void displayGraph(String tag, String name) {
             if (name.equals("corrupted")) {
                 Log.i(tag, "Diese POIs aus der corrupted.geojson Datei besitzen keine Verbindungen:");
                 for (PointOfInterest poi : poiMap.values()) {
