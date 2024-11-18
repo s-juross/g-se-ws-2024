@@ -1,7 +1,6 @@
 package de.techfak.se.jrossmanith;
 
 import static androidx.core.content.ContextCompat.startActivity;
-
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
@@ -29,6 +28,14 @@ import java.util.stream.Collectors;
 
 public class Startansicht extends AppCompatActivity {
     String tag = "Startansicht";
+    private static JsonNode root;
+    public static void setRoot(JsonNode root) {
+        Startansicht.root = root;
+    }
+    public static JsonNode getRoot() {
+        return root;
+    }
+
     @Override
     protected void onCreate (Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -40,10 +47,11 @@ public class Startansicht extends AppCompatActivity {
         String jsonContent = br.lines().collect(Collectors.joining());
         // initiate Object Mapper
         ObjectMapper om = new ObjectMapper();
-        POIGraph graph = null;
+        POIGraph graph;
         try {
             JsonNode root = om.readTree(jsonContent);
-            graph = new POIGraph();
+            setRoot(root);
+            /*graph = new POIGraph();
             // iterate over every point and line
             for (JsonNode jn : root.get("features")) {
                 // read type
@@ -65,11 +73,12 @@ public class Startansicht extends AppCompatActivity {
                         graph.addConnection(name1, name2, String.valueOf(vehicle));
                     }
                 }
-            }
+            }*/
+            graph = readInGraph(root);
             // Graph von  anzeigen
             //graph.displayGraph(tag, "Graph");
-            // test for corrupted POIs and try/catch them.
             try {
+                // test for corrupted POIs and try/catch them.
                 for (PointOfInterest poi : graph.poiMap.values()) {
                     if (poi.getConnections().isEmpty()) {
                         Log.e(tag, "CorruptedDings");
@@ -97,9 +106,11 @@ public class Startansicht extends AppCompatActivity {
                         // Ein neues Element wurde ausgewählt.
                         String selectedItem = spinner_con.getSelectedItem().toString();
                     }
+
                     public void onNothingSelected(AdapterView<?> parent) {
                     }
                 });
+
             } catch(CorruptedMapException c) {
                 Log.e(tag, "CorruptedMapException");
                 TextView error = findViewById(R.id.error_message);
@@ -120,5 +131,77 @@ public class Startansicht extends AppCompatActivity {
         } catch (IOException e) {
             return null;
         }
+    }
+
+    // Getter und Setter für den Zugriff
+
+    public void endMove(View view) {
+        // get current point
+        Spinner spinner_con = findViewById(R.id.connection_start);
+        String current = spinner_con.getSelectedItem().toString();
+        current = current.split("-> ")[1];
+        // overwrite startingpoint
+        TextView start = findViewById(R.id.startingpoint);
+        start.setText(current);
+        Log.i(tag, "Current point: " + current);
+        // overwrite connection_start
+        POIGraph graph;
+        JsonNode r = getRoot();
+        graph = readInGraph(r);
+        PointOfInterest poi_start = graph.poiMap.get(current);
+        //Log.i(tag, "POI_Start: " + poi_start.toString());
+        List<Connection> con_start = poi_start.getConnections();
+        ArrayAdapter adapter = new ArrayAdapter(
+            this,
+            androidx.appcompat.R.layout.support_simple_spinner_dropdown_item, con_start.toArray());
+        spinner_con.setAdapter(adapter);
+        spinner_con.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                // Ein neues Element wurde ausgewählt.
+                String selectedItem = spinner_con.getSelectedItem().toString();
+            }
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
+    }
+
+    /*public boolean isCorrupt(POIGraph graph) {
+        Boolean b = true;
+        for (PointOfInterest poi : graph.poiMap.values()) {
+            if (poi.getConnections().isEmpty()) {
+                Log.e(tag, "CorruptedDings");
+                throw new CorruptedMapException("Die Karte ist korrupt.");
+                b = false;
+            }
+        }
+        return(b);
+    }*/
+
+    public POIGraph readInGraph(JsonNode root) {
+        POIGraph graph = new POIGraph();
+        // iterate over every point and line
+        for (JsonNode jn : root.get("features")) {
+            // read type
+            String featureType = jn.get("geometry").get("type").asText();
+            if (featureType.equals("Point")) {
+                //  read coordinates
+                BigDecimal lat = jn.get("geometry").get("coordinates").get(0).decimalValue();
+                BigDecimal lon = jn.get("geometry").get("coordinates").get(1).decimalValue();
+                // read names
+                String name = jn.get("properties").get("name").asText();
+                // add point to data structure
+                graph.addPointOfInterest(name, lat, lon);
+            } else if (featureType.equals("LineString")) {
+                String name1 = jn.get("properties").get("routePoints").get("p1").asText();
+                String name2 = jn.get("properties").get("routePoints").get("p2").asText();
+                JsonNode transportation;
+                transportation = jn.get("properties").get("typeId");
+                for (JsonNode vehicle : transportation) {
+                    graph.addConnection(name1, name2, String.valueOf(vehicle));
+                }
+            }
+        }
+        return(graph);
     }
 }
