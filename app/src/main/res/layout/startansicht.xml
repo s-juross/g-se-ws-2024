@@ -6,6 +6,15 @@
     android:layout_height="match_parent"
     tools:context=".Startansicht">
 
+    <org.osmdroid.views.MapView
+        android:id="@+id/map"
+        android:layout_width="408dp"
+        android:layout_height="282dp"
+        android:layout_weight="1"
+        tools:ignore="MissingConstraints"
+        tools:layout_editor_absoluteX="0dp"
+        tools:layout_editor_absoluteY="229dp" />
+
     <TextView
         android:id="@+id/info"
         android:layout_width="wrap_content"

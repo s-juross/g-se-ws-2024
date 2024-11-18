@@ -1,8 +1,12 @@
 package de.techfak.se.jrossmanith;
 
+import static android.content.res.Configuration.*;
+
 import android.annotation.SuppressLint;
-import android.content.Intent;
+import android.content.Context;
+import android.content.res.Configuration;
 import android.os.Bundle;
+import android.preference.PreferenceManager;
 import android.util.Log;
 import android.view.View;
 import android.widget.AdapterView;
@@ -17,6 +21,10 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import org.osmdroid.config.IConfigurationProvider;
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
+import org.osmdroid.views.MapView;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -29,6 +37,7 @@ import java.util.stream.Collectors;
 
 public class Startansicht extends AppCompatActivity {
     String tag = "Startansicht";
+    private MapView map = null;
     private static JsonNode root;
     public static void setRoot(JsonNode root) {
         Startansicht.root = root;
@@ -42,6 +51,15 @@ public class Startansicht extends AppCompatActivity {
     protected void onCreate (Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.startansicht);
+        // display map
+        map = findViewById(R.id.map);
+        Context ctx = getApplicationContext();
+
+        IConfigurationProvider provider = org.osmdroid.config.Configuration.getInstance();
+        provider.setUserAgentValue(ctx.getPackageName());
+        provider.load(ctx, PreferenceManager.getDefaultSharedPreferences(ctx));
+        // MAPNIK ist die Datenquelle
+        map.setTileSource(TileSourceFactory.MAPNIK);
 
         String json = "maps/" + getIntent().getStringExtra("Json");
         Log.i(tag, "Contents of Geojson file " + json + ":");
