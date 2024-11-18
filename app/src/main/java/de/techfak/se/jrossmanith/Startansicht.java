@@ -1,6 +1,6 @@
 package de.techfak.se.jrossmanith;
 
-import static androidx.core.content.ContextCompat.startActivity;
+import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
@@ -9,6 +9,7 @@ import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Spinner;
 import android.widget.TextView;
+import androidx.appcompat.app.AlertDialog;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -36,6 +37,7 @@ public class Startansicht extends AppCompatActivity {
         return root;
     }
 
+    @SuppressLint("SetTextI18n")
     @Override
     protected void onCreate (Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -51,37 +53,15 @@ public class Startansicht extends AppCompatActivity {
         try {
             JsonNode root = om.readTree(jsonContent);
             setRoot(root);
-            /*graph = new POIGraph();
-            // iterate over every point and line
-            for (JsonNode jn : root.get("features")) {
-                // read type
-                String featureType = jn.get("geometry").get("type").asText();
-                if (featureType.equals("Point")) {
-                    //  read coordinates
-                    BigDecimal lat = jn.get("geometry").get("coordinates").get(0).decimalValue();
-                    BigDecimal lon = jn.get("geometry").get("coordinates").get(1).decimalValue();
-                    // read names
-                    String name = jn.get("properties").get("name").asText();
-                    // add point to data structure
-                    graph.addPointOfInterest(name, lat, lon);
-                } else if (featureType.equals("LineString")) {
-                    String name1 = jn.get("properties").get("routePoints").get("p1").asText();
-                    String name2 = jn.get("properties").get("routePoints").get("p2").asText();
-                    JsonNode transportation;
-                    transportation = jn.get("properties").get("typeId");
-                    for (JsonNode vehicle : transportation) {
-                        graph.addConnection(name1, name2, String.valueOf(vehicle));
-                    }
-                }
-            }*/
             graph = readInGraph(root);
             // Graph von  anzeigen
-            //graph.displayGraph(tag, "Graph");
+            graph.displayGraph(tag, "Graph");
             try {
                 // test for corrupted POIs and try/catch them.
                 for (PointOfInterest poi : graph.poiMap.values()) {
+                    //Log.i(tag, poi.getConnections().get(0).toString());
                     if (poi.getConnections().isEmpty()) {
-                        Log.e(tag, "CorruptedDings");
+                        //Log.i(tag, "Angeblich empty: " + poi.getConnections().get(0).toString());
                         throw new CorruptedMapException("Die Karte ist korrupt.");
                     }
                 }
@@ -122,6 +102,21 @@ public class Startansicht extends AppCompatActivity {
             Log.e(tag, "Die Geojson-Datei ist leer!");
         }
     }
+
+    @Override
+    public void onBackPressed() {
+        super.onBackPressed();
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Möchtest du das Spiel beenden?")
+                .setMessage("Wähle bitte Ja oder Nein aus.")
+                .setPositiveButton("Ja", ((dialog, id) -> {
+                    finish();
+                }))
+                .setNegativeButton("Nein", ((dialog, which) -> {}));
+        AlertDialog alert = builder.create();
+        alert.show();
+    }
+
     public InputStream getFileInputStream(String path) {
         if (path == null) {
             return null;
@@ -198,7 +193,9 @@ public class Startansicht extends AppCompatActivity {
                 JsonNode transportation;
                 transportation = jn.get("properties").get("typeId");
                 for (JsonNode vehicle : transportation) {
+                    // in both directions
                     graph.addConnection(name1, name2, String.valueOf(vehicle));
+                    graph.addConnection(name2, name1, String.valueOf(vehicle));
                 }
             }
         }
