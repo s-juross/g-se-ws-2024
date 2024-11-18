@@ -105,7 +105,6 @@ public class Startansicht extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
-        super.onBackPressed();
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setTitle("Möchtest du das Spiel beenden?")
                 .setMessage("Wähle bitte Ja oder Nein aus.")
