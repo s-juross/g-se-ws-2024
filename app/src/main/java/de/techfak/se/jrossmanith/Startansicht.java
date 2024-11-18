@@ -93,10 +93,18 @@ public class Startansicht extends AppCompatActivity {
 
             } catch(CorruptedMapException c) {
                 Log.e(tag, "CorruptedMapException");
-                TextView error = findViewById(R.id.error_message);
-                error.setText("Die Karte ist korrupt. Bitte wähle eine andere!");
-                Intent intent = new Intent(this, MainActivity.class);
-                startActivity(intent);
+                //TextView error = findViewById(R.id.error_message);
+                //error.setText("Die Karte ist korrupt. Bitte wähle eine andere!");
+                //Intent intent = new Intent(this, MainActivity.class);
+                //startActivity(intent);
+                // jetzt hier noch Alert Dialog einfügen.
+                AlertDialog.Builder builder = new AlertDialog.Builder(this);
+                builder.setTitle("Die Karte ist korrupt. Bitte wähle eine andere!")
+                        .setPositiveButton("Okay", ((dialog, id) -> {
+                            finish();
+                        }));
+                AlertDialog alert = builder.create();
+                alert.show();
             }
         } catch (JsonProcessingException e) {
             Log.e(tag, "Die Geojson-Datei ist leer!");
