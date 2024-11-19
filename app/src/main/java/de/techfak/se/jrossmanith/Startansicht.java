@@ -1,10 +1,7 @@
 package de.techfak.se.jrossmanith;
 
-import static android.content.res.Configuration.*;
-
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.content.res.Configuration;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
 import android.util.Log;
@@ -21,9 +18,15 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import org.osmdroid.api.IMapController;
+import org.osmdroid.config.Configuration;
 import org.osmdroid.config.IConfigurationProvider;
+import org.osmdroid.library.BuildConfig;
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
+import org.osmdroid.util.BoundingBox;
+import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.MapView;
+import org.osmdroid.views.overlay.Marker;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -38,6 +41,7 @@ import java.util.stream.Collectors;
 public class Startansicht extends AppCompatActivity {
     String tag = "Startansicht";
     private MapView map = null;
+    private List<GeoPoint> geoPoints = new ArrayList<>();
     private static JsonNode root;
     public static void setRoot(JsonNode root) {
         Startansicht.root = root;
@@ -55,12 +59,14 @@ public class Startansicht extends AppCompatActivity {
         map = findViewById(R.id.map);
         Context ctx = getApplicationContext();
 
-        IConfigurationProvider provider = org.osmdroid.config.Configuration.getInstance();
-        provider.setUserAgentValue(ctx.getPackageName());
+        IConfigurationProvider provider = Configuration.getInstance();
+        provider.setUserAgentValue(ctx.getOpPackageName());
         provider.load(ctx, PreferenceManager.getDefaultSharedPreferences(ctx));
         // MAPNIK ist die Datenquelle
         map.setTileSource(TileSourceFactory.MAPNIK);
+        map.setMultiTouchControls(true);
 
+        // read in file
         String json = "maps/" + getIntent().getStringExtra("Json");
         Log.i(tag, "Contents of Geojson file " + json + ":");
         BufferedReader br = new BufferedReader(new InputStreamReader(getFileInputStream(json)));
@@ -77,21 +83,40 @@ public class Startansicht extends AppCompatActivity {
             try {
                 // test for corrupted POIs and try/catch them.
                 for (PointOfInterest poi : graph.poiMap.values()) {
-                    //Log.i(tag, poi.getConnections().get(0).toString());
                     if (poi.getConnections().isEmpty()) {
-                        //Log.i(tag, "Angeblich empty: " + poi.getConnections().get(0).toString());
                         throw new CorruptedMapException("Die Karte ist korrupt.");
                     }
                 }
+                // set starting point
                 TextView start = findViewById(R.id.startingpoint);
                 ArrayList<String> g = new ArrayList<>(graph.poiMap.keySet());
                 Random random = new Random();
                 int r = random.nextInt(g.size());
                 String s = g.get(r);
-                Log.i(tag, "Random point: " + s);
+                //Log.i(tag, "Random point: " + s);
                 start.setText(s);
-                // nun alle erreichbaren POIs anzeigen
+                // display all available POIs
                 PointOfInterest poi_start = graph.poiMap.get(s);
+                Double lat = poi_start.getLatitude().doubleValue();
+                Double ln = poi_start.getLongitude().doubleValue();
+                geoPoints.add(new GeoPoint(52.0367271, 8.4930526));
+                geoPoints.add(new GeoPoint(lat,ln));
+                // center to selected point
+                IMapController mapController = map.getController();
+                // center and zoom
+                map.post(() -> {
+                    // das hier resultiert in leerer Karte
+                    map.zoomToBoundingBox(BoundingBox.fromGeoPointsSafe(geoPoints), false);
+                    //Log.i(tag, "aus Liste: " + geoPoints.get(0).toString());
+                    mapController.setCenter(geoPoints.get(1));
+                });
+                // set fancy marker
+                /*Marker marker = new Marker(map);
+                marker.setPosition(geoPoints.get(0));
+                marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+                map.getOverlays().add(marker);*/
+
+                // set new connections
                 List<Connection> con_start = poi_start.getConnections();
                 Spinner spinner_con = findViewById(R.id.connection_start);
                 ArrayAdapter adapter = new ArrayAdapter(
@@ -108,13 +133,8 @@ public class Startansicht extends AppCompatActivity {
                     public void onNothingSelected(AdapterView<?> parent) {
                     }
                 });
-
             } catch(CorruptedMapException c) {
                 Log.e(tag, "CorruptedMapException");
-                //TextView error = findViewById(R.id.error_message);
-                //error.setText("Die Karte ist korrupt. Bitte wähle eine andere!");
-                //Intent intent = new Intent(this, MainActivity.class);
-                //startActivity(intent);
                 // jetzt hier noch Alert Dialog einfügen.
                 AlertDialog.Builder builder = new AlertDialog.Builder(this);
                 builder.setTitle("Die Karte ist korrupt. Bitte wähle eine andere!")
@@ -128,7 +148,6 @@ public class Startansicht extends AppCompatActivity {
             Log.e(tag, "Die Geojson-Datei ist leer!");
         }
     }
-
     @Override
     public void onBackPressed() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
@@ -141,7 +160,6 @@ public class Startansicht extends AppCompatActivity {
         AlertDialog alert = builder.create();
         alert.show();
     }
-
     public InputStream getFileInputStream(String path) {
         if (path == null) {
             return null;
@@ -152,9 +170,6 @@ public class Startansicht extends AppCompatActivity {
             return null;
         }
     }
-
-    // Getter und Setter für den Zugriff
-
     public void endMove(View view) {
         // get current point
         Spinner spinner_con = findViewById(R.id.connection_start);
@@ -170,6 +185,26 @@ public class Startansicht extends AppCompatActivity {
         graph = readInGraph(r);
         PointOfInterest poi_start = graph.poiMap.get(current);
         //Log.i(tag, "POI_Start: " + poi_start.toString());
+        // update map
+        Double lat = poi_start.getLatitude().doubleValue();
+        Double ln = poi_start.getLongitude().doubleValue();
+        Log.i(tag, "lat und long: " + lat + " und " + ln);
+        GeoPoint gp = new GeoPoint(lat,ln);
+        // remove old point
+        geoPoints.remove(0);
+        // add new point
+        geoPoints.add(gp);
+        // center to selected point
+        IMapController mapController = map.getController();
+        map.post(() -> {
+            map.zoomToBoundingBox(BoundingBox.fromGeoPointsSafe(geoPoints), true);
+            // hier noch debuggen.
+            // alles mal ausgeben lassen und vergleichen was in Liste ist und auf was zentriert wird.
+            //Log.i(tag, "aus Liste: " + geoPoints.);
+            Log.i(tag, "Länge der geoPoints Liste: " + geoPoints.size());
+            mapController.setCenter(geoPoints.get(1));
+        });
+
         List<Connection> con_start = poi_start.getConnections();
         ArrayAdapter adapter = new ArrayAdapter(
             this,
@@ -185,7 +220,6 @@ public class Startansicht extends AppCompatActivity {
             }
         });
     }
-
     /*public boolean isCorrupt(POIGraph graph) {
         Boolean b = true;
         for (PointOfInterest poi : graph.poiMap.values()) {
@@ -197,7 +231,6 @@ public class Startansicht extends AppCompatActivity {
         }
         return(b);
     }*/
-
     public POIGraph readInGraph(JsonNode root) {
         POIGraph graph = new POIGraph();
         // iterate over every point and line
@@ -206,8 +239,8 @@ public class Startansicht extends AppCompatActivity {
             String featureType = jn.get("geometry").get("type").asText();
             if (featureType.equals("Point")) {
                 //  read coordinates
-                BigDecimal lat = jn.get("geometry").get("coordinates").get(0).decimalValue();
-                BigDecimal lon = jn.get("geometry").get("coordinates").get(1).decimalValue();
+                BigDecimal lat = jn.get("geometry").get("coordinates").get(1).decimalValue();
+                BigDecimal lon = jn.get("geometry").get("coordinates").get(0).decimalValue();
                 // read names
                 String name = jn.get("properties").get("name").asText();
                 // add point to data structure
@@ -225,5 +258,17 @@ public class Startansicht extends AppCompatActivity {
             }
         }
         return(graph);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        map.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        map.onPause();
     }
 }
