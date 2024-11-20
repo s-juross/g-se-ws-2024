@@ -38,10 +38,14 @@ import java.util.List;
 import java.util.Random;
 import java.util.stream.Collectors;
 
+/**
+ * The class Startansicht manages the game activity.
+ */
 public class Startansicht extends AppCompatActivity {
     String tag = "Startansicht";
     private MapView map = null;
     private List<GeoPoint> geoPoints = new ArrayList<>();
+    private Marker marker;
     private static JsonNode root;
     public static void setRoot(JsonNode root) {
         Startansicht.root = root;
@@ -79,14 +83,12 @@ public class Startansicht extends AppCompatActivity {
             setRoot(root);
             graph = readInGraph(root);
             // Graph von  anzeigen
-            graph.displayGraph(tag, "Graph");
+            // graph.displayGraph(tag, "Graph");
             try {
                 // test for corrupted POIs and try/catch them.
-                for (PointOfInterest poi : graph.poiMap.values()) {
-                    if (poi.getConnections().isEmpty()) {
-                        throw new CorruptedMapException("Die Karte ist korrupt.");
-                    }
-                }
+                graph.poiMap.values().stream().filter(poi -> poi.getConnections().isEmpty()).forEach(poi -> {
+                    throw new CorruptedMapException("Die Karte ist korrupt.");
+                });
                 // set starting point
                 TextView start = findViewById(R.id.startingpoint);
                 ArrayList<String> g = new ArrayList<>(graph.poiMap.keySet());
@@ -101,20 +103,19 @@ public class Startansicht extends AppCompatActivity {
                 Double ln = poi_start.getLongitude().doubleValue();
                 geoPoints.add(new GeoPoint(52.0367271, 8.4930526));
                 geoPoints.add(new GeoPoint(lat,ln));
-                // center to selected point
+                // center and zoom to selected point
                 IMapController mapController = map.getController();
-                // center and zoom
                 map.post(() -> {
-                    // das hier resultiert in leerer Karte
                     map.zoomToBoundingBox(BoundingBox.fromGeoPointsSafe(geoPoints), false);
-                    //Log.i(tag, "aus Liste: " + geoPoints.get(0).toString());
                     mapController.setCenter(geoPoints.get(1));
                 });
                 // set fancy marker
-                /*Marker marker = new Marker(map);
-                marker.setPosition(geoPoints.get(0));
+                marker = new Marker(map);
+                // am besten für alle Positionen einen Marker setzen
+                // und dafür eine neue geoPosition anlegen, in der dann alle Punkte enthalten sind.
+                marker.setPosition(geoPoints.get(1));
                 marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
-                map.getOverlays().add(marker);*/
+                map.getOverlays().add(marker);
 
                 // set new connections
                 List<Connection> con_start = poi_start.getConnections();
@@ -148,6 +149,7 @@ public class Startansicht extends AppCompatActivity {
             Log.e(tag, "Die Geojson-Datei ist leer!");
         }
     }
+    @SuppressLint("MissingSuperCall")
     @Override
     public void onBackPressed() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
@@ -160,6 +162,11 @@ public class Startansicht extends AppCompatActivity {
         AlertDialog alert = builder.create();
         alert.show();
     }
+
+    /**
+     * @param path
+     * @return InputStream of file
+     */
     public InputStream getFileInputStream(String path) {
         if (path == null) {
             return null;
@@ -170,6 +177,10 @@ public class Startansicht extends AppCompatActivity {
             return null;
         }
     }
+
+    /**
+     * @param view
+     */
     public void endMove(View view) {
         // get current point
         Spinner spinner_con = findViewById(R.id.connection_start);
@@ -184,11 +195,11 @@ public class Startansicht extends AppCompatActivity {
         JsonNode r = getRoot();
         graph = readInGraph(r);
         PointOfInterest poi_start = graph.poiMap.get(current);
-        //Log.i(tag, "POI_Start: " + poi_start.toString());
         // update map
-        Double lat = poi_start.getLatitude().doubleValue();
-        Double ln = poi_start.getLongitude().doubleValue();
+        double lat = poi_start.getLatitude().doubleValue();
+        double ln = poi_start.getLongitude().doubleValue();
         Log.i(tag, "lat und long: " + lat + " und " + ln);
+        // vorherige Version
         GeoPoint gp = new GeoPoint(lat,ln);
         // remove old point
         geoPoints.remove(0);
@@ -197,13 +208,12 @@ public class Startansicht extends AppCompatActivity {
         // center to selected point
         IMapController mapController = map.getController();
         map.post(() -> {
-            map.zoomToBoundingBox(BoundingBox.fromGeoPointsSafe(geoPoints), true);
-            // hier noch debuggen.
-            // alles mal ausgeben lassen und vergleichen was in Liste ist und auf was zentriert wird.
-            //Log.i(tag, "aus Liste: " + geoPoints.);
-            Log.i(tag, "Länge der geoPoints Liste: " + geoPoints.size());
             mapController.setCenter(geoPoints.get(1));
         });
+        map.getOverlays().remove(marker);
+        marker.setPosition(geoPoints.get(1));
+        marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+        map.getOverlays().add(marker);
 
         List<Connection> con_start = poi_start.getConnections();
         ArrayAdapter adapter = new ArrayAdapter(
@@ -231,7 +241,7 @@ public class Startansicht extends AppCompatActivity {
         }
         return(b);
     }*/
-    public POIGraph readInGraph(JsonNode root) {
+    private POIGraph readInGraph(JsonNode root) {
         POIGraph graph = new POIGraph();
         // iterate over every point and line
         for (JsonNode jn : root.get("features")) {
@@ -270,5 +280,17 @@ public class Startansicht extends AppCompatActivity {
     protected void onPause() {
         super.onPause();
         map.onPause();
+    }
+
+    public void manualCentering(View view) {
+        // center to selected point
+        IMapController mapController = map.getController();
+        map.post(() -> {
+            mapController.setCenter(geoPoints.get(1));
+        });
+        map.getOverlays().remove(marker);
+        marker.setPosition(geoPoints.get(1));
+        marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+        map.getOverlays().add(marker);
     }
 }

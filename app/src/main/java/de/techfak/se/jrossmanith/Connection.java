@@ -1,5 +1,9 @@
 package de.techfak.se.jrossmanith;
-public class Connection{
+
+/**
+ * Class connection is used for administering connections.
+ */
+public class Connection {
     private String transportMode;
     private PointOfInterest destination;
 

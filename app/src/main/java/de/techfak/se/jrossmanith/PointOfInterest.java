@@ -9,7 +9,7 @@ public class PointOfInterest {
     private String name;
     private BigDecimal latitude;
     private BigDecimal longitude;
-    ArrayList<Connection> connections;
+    private ArrayList<Connection> connections;
     public PointOfInterest(String name, BigDecimal latitude, BigDecimal longitude) {
         this.name = name;
         this.latitude = latitude;
