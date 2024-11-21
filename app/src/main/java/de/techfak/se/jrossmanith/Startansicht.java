@@ -47,13 +47,28 @@ public class Startansicht extends AppCompatActivity {
     private List<GeoPoint> geoPoints = new ArrayList<>();
     private Marker marker;
     private static JsonNode root;
+
+    /**
+     * you can set the JsonNode root
+     * @param root JsonNode
+     */
     public static void setRoot(JsonNode root) {
         Startansicht.root = root;
     }
+
+    /**
+     * returns root as JsonNode
+     * @return JsonNode
+     */
     public static JsonNode getRoot() {
         return root;
     }
 
+    /**
+     * @param savedInstanceState If the activity is being re-initialized after
+     *                           previously being shut down then this Bundle contains the data it most
+     *                           recently supplied in {@link #onSaveInstanceState}.  <b><i>Note: Otherwise it is null.</i></b>
+     */
     @SuppressLint("SetTextI18n")
     @Override
     protected void onCreate (Bundle savedInstanceState) {
@@ -95,7 +110,6 @@ public class Startansicht extends AppCompatActivity {
                 Random random = new Random();
                 int r = random.nextInt(g.size());
                 String s = g.get(r);
-                //Log.i(tag, "Random point: " + s);
                 start.setText(s);
                 // display all available POIs
                 PointOfInterest poi_start = graph.poiMap.get(s);
@@ -149,6 +163,10 @@ public class Startansicht extends AppCompatActivity {
             Log.e(tag, "Die Geojson-Datei ist leer!");
         }
     }
+
+    /**
+     * OnClick for the Button Zurück
+     */
     @SuppressLint("MissingSuperCall")
     @Override
     public void onBackPressed() {
@@ -164,7 +182,8 @@ public class Startansicht extends AppCompatActivity {
     }
 
     /**
-     * @param path
+     * reads in a geojson file
+     * @param path path to file
      * @return InputStream of file
      */
     public InputStream getFileInputStream(String path) {
@@ -179,14 +198,15 @@ public class Startansicht extends AppCompatActivity {
     }
 
     /**
-     * @param view
+     * ends the move and refreshes the POI, and the map
+     * @param view View
      */
     public void endMove(View view) {
         // get current point
         Spinner spinner_con = findViewById(R.id.connection_start);
         String current = spinner_con.getSelectedItem().toString();
         current = current.split("-> ")[1];
-        // overwrite startingpoint
+        // overwrite starting point
         TextView start = findViewById(R.id.startingpoint);
         start.setText(current);
         Log.i(tag, "Current point: " + current);
@@ -230,17 +250,12 @@ public class Startansicht extends AppCompatActivity {
             }
         });
     }
-    /*public boolean isCorrupt(POIGraph graph) {
-        Boolean b = true;
-        for (PointOfInterest poi : graph.poiMap.values()) {
-            if (poi.getConnections().isEmpty()) {
-                Log.e(tag, "CorruptedDings");
-                throw new CorruptedMapException("Die Karte ist korrupt.");
-                b = false;
-            }
-        }
-        return(b);
-    }*/
+
+    /**
+     * @param root JsonNode
+     * @return POIGraph
+     * reads in graph
+     */
     private POIGraph readInGraph(JsonNode root) {
         POIGraph graph = new POIGraph();
         // iterate over every point and line
@@ -270,18 +285,29 @@ public class Startansicht extends AppCompatActivity {
         return(graph);
     }
 
+    /**
+     * onResume
+     */
     @Override
     protected void onResume() {
         super.onResume();
         map.onResume();
     }
 
+    /**
+     * onPause
+     */
     @Override
     protected void onPause() {
         super.onPause();
         map.onPause();
     }
 
+    /**
+     * Manual View
+     * @param view
+     * .
+     */
     public void manualCentering(View view) {
         // center to selected point
         IMapController mapController = map.getController();

@@ -160,6 +160,8 @@ public class MainActivity extends AppCompatActivity {
     /**
      * This method checks if a given file is a geojson file.
      * Returns a boolean value.
+     * @return boolean
+     * @param filename file name
      */
     public Boolean isGeojson(String filename) {
         int index = filename.lastIndexOf('.');
@@ -185,6 +187,11 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * onClick for a button "endMove"
+     * sets the transition for a new activity
+     * @param view View
+     */
     public void goToAnotherActivity(View view) {
         // Evtl. auch Snackbar nutzen
         Spinner spinner = findViewById(R.id.spinner_map);

@@ -32,7 +32,7 @@ android {
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'com.google.android.material:material:1.12.0'
-    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.0'
     implementation 'androidx.preference:preference:1.2.1'
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.2'
     implementation 'org.osmdroid:osmdroid-android:6.1.14'
@@ -50,4 +50,8 @@ tasks.register('javadocDebug', Javadoc) {
         variant.getJavaCompileProvider().get().classpath.files
     })
     exclude '**/R.html', '**/R.*.html', '**/index.html'
+}
+
+tasks.named("javadocDebug").configure {
+    doNotTrackState("The Javadoc task cannot track state reliably.")
 }
