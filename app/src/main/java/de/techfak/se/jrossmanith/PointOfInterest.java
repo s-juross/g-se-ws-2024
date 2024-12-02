@@ -1,5 +1,7 @@
 package de.techfak.se.jrossmanith;
 
+import androidx.annotation.NonNull;
+
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -8,10 +10,10 @@ import java.util.List;
  * Klasse für die Points of Interest (POIs)
  */
 public class PointOfInterest {
-    private String name;
-    private BigDecimal latitude;
-    private BigDecimal longitude;
-    private ArrayList<Connection> connections;
+    private final String name;
+    private final BigDecimal latitude;
+    private final BigDecimal longitude;
+    private final ArrayList<Connection> connections;
 
     /**
      * Constructor
@@ -70,6 +72,7 @@ public class PointOfInterest {
      * returns a concatenated string with details to the POI
      * @return Detail of the POI (name, latitude, longitude)
      */
+    @NonNull
     @Override
     public String toString() {
         return "POI: " + name + " (" + latitude + ", " + longitude + ")";

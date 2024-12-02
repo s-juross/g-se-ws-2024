@@ -2,6 +2,8 @@ package de.techfak.se.jrossmanith;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.graphics.Color;
+import android.graphics.Paint;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
 import android.util.Log;
@@ -27,6 +29,7 @@ import org.osmdroid.util.BoundingBox;
 import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.Marker;
+import org.osmdroid.views.overlay.Polyline;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -45,9 +48,8 @@ import java.util.stream.Collectors;
 public class Startansicht extends AppCompatActivity {
     String tag = "Startansicht";
     private MapView map = null;
-    private List<GeoPoint> geoPoints = new ArrayList<>();
+    private final List<GeoPoint> geoPoints = new ArrayList<>();
     private Marker marker;
-    private List<Marker> allMarkers = new ArrayList<>();
     private static JsonNode root;
 
     /**
@@ -233,7 +235,7 @@ public class Startansicht extends AppCompatActivity {
         graph = readInGraph(r);
         PointOfInterest poi_start = graph.poiMap.get(current);
         // update map
-        double lat = poi_start.getLatitude().doubleValue();
+        double lat = Objects.requireNonNull(poi_start).getLatitude().doubleValue();
         double ln = poi_start.getLongitude().doubleValue();
         Log.i(tag, "lat und long: " + lat + " und " + ln);
         // vorherige Version
@@ -336,4 +338,23 @@ public class Startansicht extends AppCompatActivity {
         marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
         map.getOverlays().add(marker);
     }
+    public void createConnections() {
+        // Alle Verbindungen zwischen den Points of Interest werden visuell auf der Kartendarstellung angezeigt.
+        setRoot(root);
+        POIGraph graph = readInGraph(root);
+        /*
+        for(int i = 0; i<...; i++) {
+            Polyline line = new Polyline();
+
+            line.setPoints(geoPoints);
+
+            Paint paint = line.getOutlinePaint();
+            paint.setStrokeWidth(20);
+            paint.setColor(Color.RED);
+
+            map.getOverlays().add(line);
+        }*/
+    }
 }
+
+
