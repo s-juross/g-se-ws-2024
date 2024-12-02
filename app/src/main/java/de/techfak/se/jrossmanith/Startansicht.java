@@ -13,6 +13,7 @@ import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.res.ResourcesCompat;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -21,7 +22,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.osmdroid.api.IMapController;
 import org.osmdroid.config.Configuration;
 import org.osmdroid.config.IConfigurationProvider;
-import org.osmdroid.library.BuildConfig;
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
 import org.osmdroid.util.BoundingBox;
 import org.osmdroid.util.GeoPoint;
@@ -35,6 +35,7 @@ import java.io.InputStreamReader;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Random;
 import java.util.stream.Collectors;
 
@@ -46,6 +47,7 @@ public class Startansicht extends AppCompatActivity {
     private MapView map = null;
     private List<GeoPoint> geoPoints = new ArrayList<>();
     private Marker marker;
+    private List<Marker> allMarkers = new ArrayList<>();
     private static JsonNode root;
 
     /**
@@ -106,6 +108,7 @@ public class Startansicht extends AppCompatActivity {
                 });
                 // set starting point
                 TextView start = findViewById(R.id.startingpoint);
+                // g contains all POIs
                 ArrayList<String> g = new ArrayList<>(graph.poiMap.keySet());
                 Random random = new Random();
                 int r = random.nextInt(g.size());
@@ -113,8 +116,8 @@ public class Startansicht extends AppCompatActivity {
                 start.setText(s);
                 // display all available POIs
                 PointOfInterest poi_start = graph.poiMap.get(s);
-                Double lat = poi_start.getLatitude().doubleValue();
-                Double ln = poi_start.getLongitude().doubleValue();
+                double lat = Objects.requireNonNull(poi_start).getLatitude().doubleValue();
+                double ln = poi_start.getLongitude().doubleValue();
                 geoPoints.add(new GeoPoint(52.0367271, 8.4930526));
                 geoPoints.add(new GeoPoint(lat,ln));
                 // center and zoom to selected point
@@ -123,14 +126,28 @@ public class Startansicht extends AppCompatActivity {
                     map.zoomToBoundingBox(BoundingBox.fromGeoPointsSafe(geoPoints), false);
                     mapController.setCenter(geoPoints.get(1));
                 });
-                // set fancy marker
+                // set marker for the start position
                 marker = new Marker(map);
-                // am besten für alle Positionen einen Marker setzen
-                // und dafür eine neue geoPosition anlegen, in der dann alle Punkte enthalten sind.
                 marker.setPosition(geoPoints.get(1));
                 marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
                 map.getOverlays().add(marker);
+                marker.setIcon(ResourcesCompat.getDrawable(getResources(), org.osmdroid.library.R.drawable.person, null));
 
+                // set marker for all POIs of the map
+                for(int i = 0; i<g.size(); i++) {
+                    // display all available POIs
+                    PointOfInterest poi = graph.poiMap.get(g.get(i));
+                    double la = Objects.requireNonNull(poi).getLatitude().doubleValue();
+                    double lo = poi.getLongitude().doubleValue();
+                    GeoPoint geoP = new GeoPoint(la, lo);
+                    // set marker for the start position
+                    // das hier ist safe komisch
+                    Marker m = new Marker(map);
+                    m.setPosition(geoP);
+                    m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+                    //allMarkers.set(i, m);
+                    map.getOverlays().add(m);
+                }
                 // set new connections
                 List<Connection> con_start = poi_start.getConnections();
                 Spinner spinner_con = findViewById(R.id.connection_start);
