@@ -135,7 +135,7 @@ public class Startansicht extends AppCompatActivity {
                 marker.setPosition(geoPoints.get(1));
                 marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
                 map.getOverlays().add(marker);
-                // set marker for all POIs of the map
+                // set markers for all POIs of the map
                 for(int i = 0; i<g.size(); i++) {
                     // display all available POIs
                     PointOfInterest poi = graph.poiMap.get(g.get(i));
@@ -146,7 +146,7 @@ public class Startansicht extends AppCompatActivity {
                     Marker m = new Marker(map);
                     m.setPosition(geoP);
                     m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
-                    //allMarkers.set(i, m);
+                    m.setTitle(poi.getName());
                     map.getOverlays().add(m);
                 }
                 marker.setIcon(ResourcesCompat.getDrawable(getResources(), org.osmdroid.library.R.drawable.person, null));
@@ -349,23 +349,41 @@ public class Startansicht extends AppCompatActivity {
             }
         }*/
         for (PointOfInterest poi : graph.poiMap.values()) {
-            Log.i(tag, "Connections from " + poi + " = " + poi.getConnections());
+            //Log.i(tag, "Connections from " + poi + " = " + poi.getConnections());
             List<Connection> connections = poi.getConnections();
+            //List<PointOfInterest> destinations = poi.getDestinationsOfConnections();
+            //Log.i(tag, destinations.toString());
             int nConnections = connections.size();
-            Log.i(tag, "Anzahl Connections: " + nConnections);
-            if (1 == 1) {
+            Log.i(tag, "amount of Connections: " + nConnections);
                 for (Connection connection : connections) {
-                    DrawLine(poi, connection);
+                    // counter has the information if the connection "connection" is occupied by
+                    // multiple transports (if >1)
+                    int counter = 1;
+                    List<String> vehicles = null;
+                    //vehicles.add(connection.getTransportMode());
+                    /*for (int i=1; i<connections.size(); i++) {
+                        if (connection.equals(connections.get(i))) {
+                            Log.i(tag, "I now remove " + connections.get(i));
+                            counter += 1;
+                            vehicles.add(connections.get(i).getTransportMode());
+                            connections.remove(i);
+                        }
+                    }
+                    for (String vehicle : vehicles) {
+                        //DrawLine(poi, connection, counter, vehicle);
+                    }*/
+
                 }
             }
-            else if (nConnections == 20) {
-                continue;
-            }
-            else continue;
         }
-    }
-    public void DrawLine(PointOfInterest poi, Connection connection) {
-        String transportMode = connection.getTransportMode();
+
+    /**
+     * @param poi starting point
+     * @param connection line to be drawn
+     * @param counter for eventual parallel lines
+     * @param transportMode transport mode
+     */
+    public void DrawLine(PointOfInterest poi, Connection connection, int counter, String transportMode) {
         GeoPoint geoPoint1 = new GeoPoint(poi.getLatitude().doubleValue(),
                 poi.getLongitude().doubleValue());
         GeoPoint geoPoint2 = new GeoPoint(connection.getDestination().getLatitude().doubleValue(),
@@ -374,16 +392,17 @@ public class Startansicht extends AppCompatActivity {
         //Log.i(tag, String.valueOf(geoPoint2));
         List<GeoPoint> gp = new ArrayList<>();
         gp.add(geoPoint1);
-        gp.add(geoPoint2); // hier Problem
+        gp.add(geoPoint2);
         Polyline line = new Polyline();
         line.setPoints(gp);
         Paint paint = line.getOutlinePaint();
         line.getOutlinePaint().setPathEffect(new DashPathEffect(new float[]{10, 20}, 0)); // Gepunktet
-        paint.setStrokeWidth(5);
+        float width = (float) 5*counter;
+        paint.setStrokeWidth(width);
         //Log.i(tag, "transportMode: " + transportMode);
         switch (transportMode) {
             case "escooter" -> paint.setColor(Color.RED);
-            case "tram" -> paint.setColor(Color.GREEN);
+            case "tram" -> paint.setColor(Color.MAGENTA);
             case "bus" -> paint.setColor(Color.BLUE);
         } // hier noch gucken, wie man den Fall abdeckt, dass mehrere Verkehrsmittel eine Verbindung bedienen.
         // add line to map
