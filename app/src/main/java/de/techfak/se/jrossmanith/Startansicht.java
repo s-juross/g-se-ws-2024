@@ -3,6 +3,7 @@ package de.techfak.se.jrossmanith;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.DashPathEffect;
 import android.graphics.Paint;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
@@ -37,6 +38,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Random;
@@ -101,7 +103,7 @@ public class Startansicht extends AppCompatActivity {
             JsonNode root = om.readTree(jsonContent);
             setRoot(root);
             graph = readInGraph(root);
-            // Graph von  anzeigen
+            // Graph von anzeigen
             // graph.displayGraph(tag, "Graph");
             try {
                 // test for corrupted POIs and try/catch them.
@@ -133,8 +135,6 @@ public class Startansicht extends AppCompatActivity {
                 marker.setPosition(geoPoints.get(1));
                 marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
                 map.getOverlays().add(marker);
-                marker.setIcon(ResourcesCompat.getDrawable(getResources(), org.osmdroid.library.R.drawable.person, null));
-
                 // set marker for all POIs of the map
                 for(int i = 0; i<g.size(); i++) {
                     // display all available POIs
@@ -143,13 +143,15 @@ public class Startansicht extends AppCompatActivity {
                     double lo = poi.getLongitude().doubleValue();
                     GeoPoint geoP = new GeoPoint(la, lo);
                     // set marker for the start position
-                    // das hier ist safe komisch
                     Marker m = new Marker(map);
                     m.setPosition(geoP);
                     m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
                     //allMarkers.set(i, m);
                     map.getOverlays().add(m);
                 }
+                marker.setIcon(ResourcesCompat.getDrawable(getResources(), org.osmdroid.library.R.drawable.person, null));
+                // display all connections visibly
+                createConnections();
                 // set new connections
                 List<Connection> con_start = poi_start.getConnections();
                 Spinner spinner_con = findViewById(R.id.connection_start);
@@ -160,7 +162,7 @@ public class Startansicht extends AppCompatActivity {
                 spinner_con.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
                     @Override
                     public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                        // Ein neues Element wurde ausgewählt.
+                        // a new element was chosen.
                         String selectedItem = spinner_con.getSelectedItem().toString();
                     }
 
@@ -169,12 +171,9 @@ public class Startansicht extends AppCompatActivity {
                 });
             } catch(CorruptedMapException c) {
                 Log.e(tag, "CorruptedMapException");
-                // jetzt hier noch Alert Dialog einfügen.
                 AlertDialog.Builder builder = new AlertDialog.Builder(this);
                 builder.setTitle("Die Karte ist korrupt. Bitte wähle eine andere!")
-                        .setPositiveButton("Okay", ((dialog, id) -> {
-                            finish();
-                        }));
+                        .setPositiveButton("Okay", ((dialog, id) -> finish()));
                 AlertDialog alert = builder.create();
                 alert.show();
             }
@@ -192,9 +191,7 @@ public class Startansicht extends AppCompatActivity {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setTitle("Möchtest du das Spiel beenden?")
                 .setMessage("Wähle bitte Ja oder Nein aus.")
-                .setPositiveButton("Ja", ((dialog, id) -> {
-                    finish();
-                }))
+                .setPositiveButton("Ja", ((dialog, id) -> finish()))
                 .setNegativeButton("Nein", ((dialog, which) -> {}));
         AlertDialog alert = builder.create();
         alert.show();
@@ -238,7 +235,7 @@ public class Startansicht extends AppCompatActivity {
         double lat = Objects.requireNonNull(poi_start).getLatitude().doubleValue();
         double ln = poi_start.getLongitude().doubleValue();
         Log.i(tag, "lat und long: " + lat + " und " + ln);
-        // vorherige Version
+        // previous version
         GeoPoint gp = new GeoPoint(lat,ln);
         // remove old point
         geoPoints.remove(0);
@@ -246,9 +243,7 @@ public class Startansicht extends AppCompatActivity {
         geoPoints.add(gp);
         // center to selected point
         IMapController mapController = map.getController();
-        map.post(() -> {
-            mapController.setCenter(geoPoints.get(1));
-        });
+        map.post(() -> mapController.setCenter(geoPoints.get(1)));
         map.getOverlays().remove(marker);
         marker.setPosition(geoPoints.get(1));
         marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
@@ -262,7 +257,7 @@ public class Startansicht extends AppCompatActivity {
         spinner_con.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                // Ein neues Element wurde ausgewählt.
+                // a new element was chosen.
                 String selectedItem = spinner_con.getSelectedItem().toString();
             }
             public void onNothingSelected(AdapterView<?> parent) {
@@ -296,8 +291,9 @@ public class Startansicht extends AppCompatActivity {
                 transportation = jn.get("properties").get("typeId");
                 for (JsonNode vehicle : transportation) {
                     // in both directions
-                    graph.addConnection(name1, name2, String.valueOf(vehicle));
-                    graph.addConnection(name2, name1, String.valueOf(vehicle));
+                    String shortVehicle = String.valueOf(vehicle).substring(1, String.valueOf(vehicle).length() - 1);
+                    graph.addConnection(name1, name2, shortVehicle);
+                    graph.addConnection(name2, name1, shortVehicle);
                 }
             }
         }
@@ -330,30 +326,70 @@ public class Startansicht extends AppCompatActivity {
     public void manualCentering(View view) {
         // center to selected point
         IMapController mapController = map.getController();
-        map.post(() -> {
-            mapController.setCenter(geoPoints.get(1));
-        });
+        map.post(() -> mapController.setCenter(geoPoints.get(1)));
         map.getOverlays().remove(marker);
         marker.setPosition(geoPoints.get(1));
         marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
         map.getOverlays().add(marker);
     }
+
+    /**
+     * Alle Verbindungen zwischen den Points of Interest werden visuell auf der Kartendarstellung
+     * angezeigt.
+     */
     public void createConnections() {
-        // Alle Verbindungen zwischen den Points of Interest werden visuell auf der Kartendarstellung angezeigt.
         setRoot(root);
         POIGraph graph = readInGraph(root);
-        /*
-        for(int i = 0; i<...; i++) {
-            Polyline line = new Polyline();
-
-            line.setPoints(geoPoints);
-
-            Paint paint = line.getOutlinePaint();
-            paint.setStrokeWidth(20);
-            paint.setColor(Color.RED);
-
-            map.getOverlays().add(line);
+        // get connection for every single POI
+        /*for (PointOfInterest poi : graph.poiMap.values()) {
+            for (PointOfInterest poi2 : graph.poiMap.values()) {
+                for (Connection connection : poi.getConnections()) {
+                    int nConnections = connection.getDestination().which(poi2);
+                }
+            }
         }*/
+        for (PointOfInterest poi : graph.poiMap.values()) {
+            Log.i(tag, "Connections from " + poi + " = " + poi.getConnections());
+            List<Connection> connections = poi.getConnections();
+            int nConnections = connections.size();
+            Log.i(tag, "Anzahl Connections: " + nConnections);
+            if (1 == 1) {
+                for (Connection connection : connections) {
+                    DrawLine(poi, connection);
+                }
+            }
+            else if (nConnections == 20) {
+                continue;
+            }
+            else continue;
+        }
+    }
+    public void DrawLine(PointOfInterest poi, Connection connection) {
+        String transportMode = connection.getTransportMode();
+        GeoPoint geoPoint1 = new GeoPoint(poi.getLatitude().doubleValue(),
+                poi.getLongitude().doubleValue());
+        GeoPoint geoPoint2 = new GeoPoint(connection.getDestination().getLatitude().doubleValue(),
+                connection.getDestination().getLongitude().doubleValue());
+        //Log.i(tag, String.valueOf(geoPoint1));
+        //Log.i(tag, String.valueOf(geoPoint2));
+        List<GeoPoint> gp = new ArrayList<>();
+        gp.add(geoPoint1);
+        gp.add(geoPoint2); // hier Problem
+        Polyline line = new Polyline();
+        line.setPoints(gp);
+        Paint paint = line.getOutlinePaint();
+        line.getOutlinePaint().setPathEffect(new DashPathEffect(new float[]{10, 20}, 0)); // Gepunktet
+        paint.setStrokeWidth(5);
+        //Log.i(tag, "transportMode: " + transportMode);
+        switch (transportMode) {
+            case "escooter" -> paint.setColor(Color.RED);
+            case "tram" -> paint.setColor(Color.GREEN);
+            case "bus" -> paint.setColor(Color.BLUE);
+        } // hier noch gucken, wie man den Fall abdeckt, dass mehrere Verkehrsmittel eine Verbindung bedienen.
+        // add line to map
+        map.getOverlays().add(line);
+        gp.remove(0);
+        gp.remove(0);
     }
 }
 
