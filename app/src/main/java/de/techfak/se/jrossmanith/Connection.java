@@ -26,7 +26,7 @@ public class Connection {
     }
 
     /**
-     * get transport mode
+     * get transport mode of the connection
      * @return String
      */
     public String getTransportMode() {
@@ -34,7 +34,7 @@ public class Connection {
     }
 
     /**
-     * get destination
+     * get destination of the connection
      * @return PointOfInterest
      */
     public PointOfInterest getDestination() {

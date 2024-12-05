@@ -69,6 +69,16 @@ public class PointOfInterest {
     }
 
     /**
+     * @return all destinations of one POI
+     */
+    public List<PointOfInterest> getDestinationsOfConnections() {
+        List<PointOfInterest> l = null;
+        for (Connection connection : connections) {
+            l.add(connection.getDestination());
+        }
+        return l;
+    }
+    /**
      * returns a concatenated string with details to the POI
      * @return Detail of the POI (name, latitude, longitude)
      */
