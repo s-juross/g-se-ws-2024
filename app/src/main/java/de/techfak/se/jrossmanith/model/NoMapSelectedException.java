@@ -1,6 +1,4 @@
-package de.techfak.se.jrossmanith;
-
-import android.content.Intent;
+package de.techfak.se.jrossmanith.model;
 
 /**
  * class NoMapSelectedException extends from class RunTimeException

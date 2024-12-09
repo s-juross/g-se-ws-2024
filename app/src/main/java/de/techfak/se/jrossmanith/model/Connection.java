@@ -1,6 +1,4 @@
-package de.techfak.se.jrossmanith;
-
-import androidx.annotation.NonNull;
+package de.techfak.se.jrossmanith.model;
 
 /**
  * Class connection is used for administering connections.
@@ -45,7 +43,6 @@ public class Connection {
      * translate to String
      * @return String
      */
-    @NonNull
     @Override
     public String toString() {
         return "Verbindungen: " + transportMode + " -> " + destination.getName();

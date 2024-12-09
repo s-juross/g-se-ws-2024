@@ -1,4 +1,4 @@
-package de.techfak.se.jrossmanith;
+package de.techfak.se.jrossmanith.model;
 
 import java.math.BigDecimal;
 import java.util.Objects;

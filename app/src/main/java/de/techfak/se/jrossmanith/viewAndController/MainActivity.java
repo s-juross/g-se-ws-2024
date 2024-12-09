@@ -1,42 +1,45 @@
-package de.techfak.se.jrossmanith;
+package de.techfak.se.jrossmanith.viewAndController;
 
 import androidx.appcompat.app.AppCompatActivity; // Basisklasse für Aktivitäten in Android-Apps
 
+import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.os.Bundle; // Bundle ist spezielle Datenstruktur, die Schlüssel-Wertpaare speichert.
 import android.util.Log; // für Log Nachrichten
 import android.view.View;
-import android.widget.Adapter;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Spinner;
 import android.widget.TextView;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
 import java.io.IOException;
 import java.io.InputStream;
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.util.stream.Collectors;
+import de.techfak.se.jrossmanith.R;
+import de.techfak.se.jrossmanith.model.NoMapSelectedException;
+import de.techfak.se.jrossmanith.model.Player;
 
 /**
  * This is the MainActivity that is executed when the app is started.
  */
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AppCompatActivity implements PropertyChangeListener {
     private static final String tag = "MainActivity";
+    private GameApplication gameApplication;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+
+        gameApplication = (GameApplication) getApplication();
+        gameApplication.setPlayer(new Player(""));
+        gameApplication.getPlayer().addListener(this);
+
         List<String> l = getFolder("maps");
         ArrayList<String> l_geo = new ArrayList<>();
         String s = "Karte";
@@ -68,71 +71,6 @@ public class MainActivity extends AppCompatActivity {
         else {
             Log.v(tag, "The directory maps is empty.");
         }
-        /*for (int i = 0; i<l_geo.size(); i++) {
-            // load JSON-file
-            String json = "maps/" + l_geo.get(i);
-            //Log.i(tag, "Contents of Geojson file " + json + ":");
-            BufferedReader br = new BufferedReader(new InputStreamReader(getFileInputStream(json)));
-            String jsonContent = br.lines().collect(Collectors.joining());
-            // initiate Object Mapper
-            ObjectMapper om = new ObjectMapper();
-            try {
-                JsonNode root = om.readTree(jsonContent);
-                POIGraph graph = new POIGraph();
-                POIGraph graph_cor = new POIGraph();
-                // iterate over every point and line
-                for (JsonNode jn : root.get("features")) {
-                    // read type
-                    String featureType = jn.get("geometry").get("type").asText();
-                    //Log.i(tag, "featureType:" + featureType);
-                    if (featureType.equals("Point")) {
-                        //  read coordinates
-                        BigDecimal lat = jn.get("geometry").get("coordinates").get(0).decimalValue();
-                        BigDecimal lon = jn.get("geometry").get("coordinates").get(1).decimalValue();
-                        // read names
-                        String name = jn.get("properties").get("name").asText();
-                        //Log.i(tag, "Name: " + name + ", Lat: " + lat + ", Long: " + lon);
-                        if (json.equals("maps/small.geojson")) {
-                            graph.addPointOfInterest(name, lat, lon);
-                        }
-                        if (json.equals("maps/corrupted.geojson")) {
-                            graph_cor.addPointOfInterest(name, lat, lon);
-                        }
-
-                    }
-                    else if (json.equals("maps/small.geojson") && featureType.equals("LineString")) {
-                        String name1 = jn.get("properties").get("routePoints").get("p1").asText();
-                        String name2 = jn.get("properties").get("routePoints").get("p2").asText();
-                        JsonNode transportation;
-                        transportation = jn.get("properties").get("typeId");
-                        for (JsonNode vehicle : transportation) {
-                            graph.addConnection(name1, name2, String.valueOf(vehicle));
-                        }
-                    }
-                    else if (json.equals("maps/corrupted.geojson") && featureType.equals("LineString")) {
-                        String name1 = jn.get("properties").get("routePoints").get("p1").asText();
-                        String name2 = jn.get("properties").get("routePoints").get("p2").asText();
-                        JsonNode transportation;
-                        transportation = jn.get("properties").get("typeId");
-                        for (JsonNode vehicle : transportation) {
-                            graph_cor.addConnection(name1, name2, String.valueOf(vehicle));
-                        }
-                    }
-                }
-                // Graph von corrupt_geojson und small_geojson anzeigen
-                if (json.equals("maps/corrupted.geojson")) {
-                    graph_cor.displayGraph(tag, "corrupted");
-                    Log.i(tag, "");
-
-                }
-                if (json.equals("maps/small.geojson")) {
-                    graph.displayGraph(tag, "small");
-                }
-            } catch (JsonProcessingException e) {
-                e.printStackTrace();
-                Log.e(tag, "Die Geojson-Datei ist leer!");
-            }
-        }*/
     }
 
     /**
@@ -192,6 +130,7 @@ public class MainActivity extends AppCompatActivity {
      * sets the transition for a new activity
      * @param view View
      */
+    @SuppressLint("SetTextI18n")
     public void goToAnotherActivity(View view) {
         // Evtl. auch Snackbar nutzen
         Spinner spinner = findViewById(R.id.spinner_map);
@@ -216,5 +155,26 @@ public class MainActivity extends AppCompatActivity {
             error.setText("Es ist keine Karte ausgewählt worden. Bitte wähle eine Karte aus!");
         }
 
+    }
+
+    @Override
+    public void propertyChange(PropertyChangeEvent propertyChangeEvent) {
+        //TextView playerNameTextView = findViewById(R.id.playerNameTextView);
+        // HIER UNBEDINGT NOCH ÄNDERN
+        // kommen hier die verschiedenen Fälle rein?
+        TextView playerNameTextView = findViewById(R.id.textView2);
+        playerNameTextView.setText((String) propertyChangeEvent.getNewValue());
+    }
+
+    /*public void saveName(View view) {
+        TextView playerNameView = findViewById(R.id.playerNameEditText);
+        String name = playerNameView.getText().toString();
+        gameApplication.getPlayer().setName(name);
+    }*/
+
+    @Override
+    protected void onDestroy() {
+        gameApplication.getPlayer().removeListener(this);
+        super.onDestroy();
     }
 }

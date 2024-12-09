@@ -1,8 +1,5 @@
-package de.techfak.se.jrossmanith;
+package de.techfak.se.jrossmanith.model;
 
-import static androidx.core.content.ContextCompat.startActivity;
-
-import android.content.Intent;
 import android.util.Log;
 
 import java.math.BigDecimal;
@@ -10,8 +7,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 // Klasse für den Graphen, der die POIs und deren Verbindungen speichert
-class POIGraph {
-    Map<String, PointOfInterest> poiMap;
+public class POIGraph {
+    public Map<String, PointOfInterest> poiMap;
 
     public POIGraph() {
         poiMap = new HashMap<>();

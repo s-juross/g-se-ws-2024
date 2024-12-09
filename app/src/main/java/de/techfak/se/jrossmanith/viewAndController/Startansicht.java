@@ -1,4 +1,4 @@
-package de.techfak.se.jrossmanith;
+package de.techfak.se.jrossmanith.viewAndController;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -32,22 +32,29 @@ import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.Marker;
 import org.osmdroid.views.overlay.Polyline;
 
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.math.BigDecimal;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Random;
 import java.util.stream.Collectors;
 
+import de.techfak.se.jrossmanith.R;
+import de.techfak.se.jrossmanith.model.Connection;
+import de.techfak.se.jrossmanith.model.CorruptedMapException;
+import de.techfak.se.jrossmanith.model.POIGraph;
+import de.techfak.se.jrossmanith.model.PointOfInterest;
+
 /**
  * The class Startansicht manages the game activity.
  */
-public class Startansicht extends AppCompatActivity {
+public class Startansicht extends AppCompatActivity implements PropertyChangeListener {
     String tag = "Startansicht";
     private MapView map = null;
     private final List<GeoPoint> geoPoints = new ArrayList<>();
@@ -409,6 +416,11 @@ public class Startansicht extends AppCompatActivity {
         map.getOverlays().add(line);
         gp.remove(0);
         gp.remove(0);
+    }
+
+    @Override
+    public void propertyChange(PropertyChangeEvent evt) {
+
     }
 }
 
