@@ -36,9 +36,9 @@ public class MainActivity extends AppCompatActivity implements PropertyChangeLis
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        gameApplication = (GameApplication) getApplication();
+        /*gameApplication = (GameApplication) getApplication();
         gameApplication.setPlayer(new Player(""));
-        gameApplication.getPlayer().addListener(this);
+        gameApplication.getPlayer().addListener(this);*/
 
         List<String> l = getFolder("maps");
         ArrayList<String> l_geo = new ArrayList<>();
@@ -157,13 +157,21 @@ public class MainActivity extends AppCompatActivity implements PropertyChangeLis
 
     }
 
+    /**
+     * @param propertyChangeEvent A PropertyChangeEvent object describing the event source
+     *                            and the property that has changed.
+     */
     @Override
     public void propertyChange(PropertyChangeEvent propertyChangeEvent) {
         //TextView playerNameTextView = findViewById(R.id.playerNameTextView);
         // HIER UNBEDINGT NOCH ÄNDERN
         // kommen hier die verschiedenen Fälle rein?
-        TextView playerNameTextView = findViewById(R.id.textView2);
+        /*TextView playerNameTextView = findViewById(R.id.textView2);
         playerNameTextView.setText((String) propertyChangeEvent.getNewValue());
+        switch(propertyChangeEvent.getPropertyName()) {
+            case "..." :
+                // do something
+        }*/
     }
 
     /*public void saveName(View view) {
@@ -172,9 +180,9 @@ public class MainActivity extends AppCompatActivity implements PropertyChangeLis
         gameApplication.getPlayer().setName(name);
     }*/
 
-    @Override
+    /*@Override
     protected void onDestroy() {
         gameApplication.getPlayer().removeListener(this);
         super.onDestroy();
-    }
+    }*/
 }

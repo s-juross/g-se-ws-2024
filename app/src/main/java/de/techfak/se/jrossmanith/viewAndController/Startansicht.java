@@ -418,9 +418,16 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         gp.remove(0);
     }
 
+    /**
+     * @param evt A PropertyChangeEvent object describing the event source
+     *            and the property that has changed.
+     */
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
+        /*switch (evt.getPropertyName()) {
+            case "":
 
+        }*/
     }
 }
 
