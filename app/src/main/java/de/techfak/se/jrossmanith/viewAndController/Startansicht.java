@@ -45,9 +45,13 @@ import java.util.Objects;
 import java.util.Random;
 import java.util.stream.Collectors;
 
+import de.techfak.gse24.botlib.*;
+import de.techfak.gse24.botlib.exceptions.JSONParseException;
+import de.techfak.gse24.botlib.exceptions.NoFreePositionException;
 import de.techfak.se.jrossmanith.R;
 import de.techfak.se.jrossmanith.model.Connection;
 import de.techfak.se.jrossmanith.model.CorruptedMapException;
+import de.techfak.se.jrossmanith.model.Model;
 import de.techfak.se.jrossmanith.model.POIGraph;
 import de.techfak.se.jrossmanith.model.PointOfInterest;
 
@@ -60,7 +64,9 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
     private final List<GeoPoint> geoPoints = new ArrayList<>();
     private Marker marker;
     private static JsonNode root;
-
+    private final Model model = new Model();
+    // create the bot aka the player
+    Player player;
     /**
      * you can set the JsonNode root
      * @param root JsonNode
@@ -68,7 +74,6 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
     public static void setRoot(JsonNode root) {
         Startansicht.root = root;
     }
-
     /**
      * returns root as JsonNode
      * @return JsonNode
@@ -76,7 +81,6 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
     public static JsonNode getRoot() {
         return root;
     }
-
     /**
      * @param savedInstanceState If the activity is being re-initialized after
      *                           previously being shut down then this Bundle contains the data it most
@@ -87,6 +91,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
     protected void onCreate (Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.startansicht);
+        model.addObservers(this);
         // display map
         map = findViewById(R.id.map);
         Context ctx = getApplicationContext();
@@ -103,6 +108,8 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         Log.i(tag, "Contents of Geojson file " + json + ":");
         BufferedReader br = new BufferedReader(new InputStreamReader(getFileInputStream(json)));
         String jsonContent = br.lines().collect(Collectors.joining());
+
+
         // initiate Object Mapper
         ObjectMapper om = new ObjectMapper();
         POIGraph graph;
@@ -112,6 +119,18 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
             graph = readInGraph(root);
             // Graph von anzeigen
             // graph.displayGraph(tag, "Graph");
+            // Bot things...
+            try {
+                PlayerFactory playerFactory = new PlayerFactory(jsonContent, player);
+                int busTickets = readInTickets(root, "bus");
+                int scooterTickets = readInTickets(root, "escooter");
+                int tramTickets = readInTickets(root, "tram");
+                MX mxPlayer = playerFactory.createMx(busTickets, scooterTickets, tramTickets);
+            } catch (JSONParseException e) {
+                throw new RuntimeException(e);
+            } catch (NoFreePositionException e) {
+                throw new RuntimeException(e);
+            }
             try {
                 // test for corrupted POIs and try/catch them.
                 graph.poiMap.values().stream().filter(poi -> poi.getConnections().isEmpty()).forEach(poi -> {
@@ -176,6 +195,8 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                     public void onNothingSelected(AdapterView<?> parent) {
                     }
                 });
+
+
             } catch(CorruptedMapException c) {
                 Log.e(tag, "CorruptedMapException");
                 AlertDialog.Builder builder = new AlertDialog.Builder(this);
@@ -188,7 +209,6 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
             Log.e(tag, "Die Geojson-Datei ist leer!");
         }
     }
-
     /**
      * OnClick for the Button Zurück
      */
@@ -304,6 +324,15 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 }
             }
         }
+        return(graph);
+    }
+    private int readInTickets(JsonNode root, String trans) {
+        int graph = 0;
+        // iterate over every point and line
+        JsonNode jn = root.get("metadata");
+        // read type
+        String featureType = jn.get("types").get(trans).asText();
+         Log.i(tag, featureType);
         return(graph);
     }
 
