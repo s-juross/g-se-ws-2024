@@ -68,10 +68,13 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
     private MapView map = null;
     private final List<GeoPoint> geoPoints = new ArrayList<>();
     private Marker marker;
+    private Marker markerMX;
     private static JsonNode root;
     private final Model model = new Model();
     private final Counter counter = new Counter();
     private MX mxPlayer;
+    private POIGraph graph;
+
 
     /**
      * you can set the JsonNode root
@@ -118,10 +121,8 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         BufferedReader br = new BufferedReader(new InputStreamReader(getFileInputStream(json)));
         String jsonContent = br.lines().collect(Collectors.joining());
 
-
         // initiate Object Mapper
         ObjectMapper om = new ObjectMapper();
-        POIGraph graph;
         try {
             JsonNode root = om.readTree(jsonContent);
             setRoot(root);
@@ -269,6 +270,10 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
      * @param view View
      */
     public void endMove(View view) throws NoTicketAvailableException {
+        int value = counter.getValue();
+        Log.i(tag, "Counter: " + value);
+        if(value == 3 || value == 8 || value == 13 || value == 18) ShowMX();
+        else map.getOverlays().remove(markerMX);
         if (mxPlayer.getTramTickets() == 0 || mxPlayer.getScooterTickets() == 0 || mxPlayer.getBusTickets() == 0) {
             Log.i(tag, "MX verwendete kein Verkehrsmittel.");
             throw new NoTicketAvailableException();
@@ -385,10 +390,8 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
     private int readInTickets(JsonNode root, String trans) {
         JsonNode jn = root.get("metadata");
         // read type
-        Log.i(tag, "Vergleich: Eingabe ist " + trans + " und in gj steht " + jn.get("types").get(trans).get("Ticketanzahl M. X"));
         String featureType = jn.get("types").get(trans).get("Ticketanzahl M. X").toString();
         featureType = featureType.substring(1, featureType.length() - 1);
-        Log.i(tag,"FeatureType: " + featureType);
         return Integer.parseInt((featureType));
     }
 
@@ -503,6 +506,24 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         gp.remove(0);
     }
 
+    public void ShowMX() {
+        /* Nach dem Zug von M. X wird ausschließlich in den Runden 3, 8, 13 und 18 dessen Standort
+         visuell deutlich unterscheidbar von den anderen Points of Interest auf der Kartendarstellung angezeigt.
+        Der Standort von M. X wird in den sonstigen Runden nicht angezeigt.
+        Der Standort von M. X wird für die gesamte Runde eingeblendet und nach Abschluss der Runde wieder ausgeblendet.
+        Der Standort von M. X entspricht den Geo-Koordinaten des Points of Interest auf dem er*sie sich befindet.*/
+        String position = mxPlayer.getPosition();
+        PointOfInterest poi = graph.poiMap.get(position);
+        double lat = poi.getLatitude().doubleValue();
+        double lon = poi.getLongitude().doubleValue();
+        // set marker for the start position
+        Marker marker1 = new Marker(map);
+        marker1.setPosition(new GeoPoint(lat, lon));
+        marker1.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+        marker1.setTitle("MX");
+        marker1.setIcon(ResourcesCompat.getDrawable(getResources(), org.osmdroid.library.R.drawable.person, null));
+        map.getOverlays().add(marker1);
+    }
     /**
      * @param evt A PropertyChangeEvent object describing the event source
      *            and the property that has changed.
