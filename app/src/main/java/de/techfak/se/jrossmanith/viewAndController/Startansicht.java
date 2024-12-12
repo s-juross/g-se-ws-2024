@@ -50,6 +50,7 @@ import java.util.stream.Collectors;
 import de.techfak.gse24.botlib.*;
 import de.techfak.gse24.botlib.exceptions.JSONParseException;
 import de.techfak.gse24.botlib.exceptions.NoFreePositionException;
+import de.techfak.gse24.botlib.exceptions.NoTicketAvailableException;
 import de.techfak.se.jrossmanith.R;
 import de.techfak.se.jrossmanith.model.Connection;
 import de.techfak.se.jrossmanith.model.CorruptedMapException;
@@ -70,6 +71,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
     private static JsonNode root;
     private final Model model = new Model();
     private final Counter counter = new Counter();
+    private MX mxPlayer;
 
     /**
      * you can set the JsonNode root
@@ -176,8 +178,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 // set new connections
                 List<Connection> con_start = poi_start.getConnections();
                 Spinner spinner_con = findViewById(R.id.connection_start);
-                ArrayAdapter adapter = new ArrayAdapter(
-                        this,
+                ArrayAdapter adapter = new ArrayAdapter(this,
                         androidx.appcompat.R.layout.support_simple_spinner_dropdown_item, con_start.toArray());
                 spinner_con.setAdapter(adapter);
                 spinner_con.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
@@ -196,7 +197,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 int busTickets = readInTickets(root, "bus");
                 int scooterTickets = readInTickets(root, "escooter");
                 int tramTickets = readInTickets(root, "tram");
-                MX mxPlayer = playerFactory.createMx(busTickets, scooterTickets, tramTickets);
+                mxPlayer = playerFactory.createMx(busTickets, scooterTickets, tramTickets);
                 Log.i(tag, "Position of the first player: " + player.getPosition());
                 Log.i(tag, "Position of MX: " + mxPlayer.getPosition());
 
@@ -267,11 +268,17 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
      * ends the move and refreshes the POI, and the map
      * @param view View
      */
-    public void endMove(View view) {
-        // get current point, I think the "current" point means the next chosen point/target
+    public void endMove(View view) throws NoTicketAvailableException {
+        // MX takes the turn
+        Turn turn = mxPlayer.getTurn();
+        // Logging of MX's new position and used transportation
+        Log.i(tag, "Position of MX after turn is " + mxPlayer.getPosition() +
+                " and the used transportation was: " + turn.ticketType().toString());
+
+        // get the next chosen point
         Spinner spinner_con = findViewById(R.id.connection_start);
-        String current = spinner_con.getSelectedItem().toString();
-        String t = current.split(": | ->")[1];
+        String chosen = spinner_con.getSelectedItem().toString();
+        String t = chosen.split(": | ->")[1];
         TicketType ticketType = null;
         switch(t) {
             case("escooter"):
@@ -281,26 +288,22 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
             case("tram"):
                 ticketType = TicketType.TRAM;
         }
-        current = current.split("-> ")[1];
-        Log.i(tag, "Tickettype = " + ticketType.toString());
-        // MX takes the turn via Turn class
-        Turn turn = new Turn(ticketType, current);
-        Log.i(tag, "Zug von MX: TicketType ist " + turn.ticketType().toString() +
-                " und das Ziel ist " + turn.target());
-
+        chosen = chosen.split("-> ")[1];
+        Log.i(tag, "Ticket type chosen by the detective: " +
+                Objects.requireNonNull(ticketType));
         // overwrite starting point
         TextView start = findViewById(R.id.startingpoint);
-        start.setText(current);
-        Log.i(tag, "Current point: " + current);
+        start.setText(chosen);
+        //Log.i(tag, "Current point: " + chosen);
         // overwrite connection_start
         POIGraph graph;
         JsonNode r = getRoot();
         graph = readInGraph(r);
-        PointOfInterest poi_start = graph.poiMap.get(current);
+        PointOfInterest poi_start = graph.poiMap.get(chosen);
         // update map
         double lat = Objects.requireNonNull(poi_start).getLatitude().doubleValue();
         double ln = poi_start.getLongitude().doubleValue();
-        Log.i(tag, "lat und long: " + lat + " und " + ln);
+        //Log.i(tag, "lat und long: " + lat + " und " + ln);
         // previous version
         GeoPoint gp = new GeoPoint(lat,ln);
         // remove old point
@@ -374,13 +377,13 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
      * @return the amount of tickets
      */
     private int readInTickets(JsonNode root, String trans) {
-        int graph = 0;
-        // iterate over every point and line
         JsonNode jn = root.get("metadata");
         // read type
-        String featureType = jn.get("types").get(trans).asText();
-         Log.i(tag, featureType);
-        return(graph);
+        Log.i(tag, "Vergleich: Eingabe ist " + trans + " und in gj steht " + jn.get("types").get(trans).get("Ticketanzahl M. X"));
+        String featureType = jn.get("types").get(trans).get("Ticketanzahl M. X").toString();
+        featureType = featureType.substring(1, featureType.length() - 1);
+        Log.i(tag,"FeatureType: " + featureType);
+        return Integer.parseInt((featureType));
     }
 
     /**
