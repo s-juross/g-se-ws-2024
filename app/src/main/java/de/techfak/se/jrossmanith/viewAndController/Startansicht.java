@@ -201,8 +201,8 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 Log.i(tag, "Position of MX: " + mxPlayer.getPosition());
 
                 // increment counter of rounds
-                Button end_move = findViewById(R.id.end_move);
-                end_move.setOnClickListener(v -> counter.incValue());
+                //Button end_move = findViewById(R.id.end_move);
+                //end_move.setOnClickListener(v -> counter.incValue());
 
             } catch(CorruptedMapException c) {
                 Log.e(tag, "CorruptedMapException");
@@ -268,10 +268,26 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
      * @param view View
      */
     public void endMove(View view) {
-        // get current point
+        // get current point, I think the "current" point means the next chosen point/target
         Spinner spinner_con = findViewById(R.id.connection_start);
         String current = spinner_con.getSelectedItem().toString();
+        String t = current.split(": | ->")[1];
+        TicketType ticketType = null;
+        switch(t) {
+            case("escooter"):
+                ticketType = TicketType.SCOOTER;
+            case("bus"):
+                ticketType = TicketType.BUS;
+            case("tram"):
+                ticketType = TicketType.TRAM;
+        }
         current = current.split("-> ")[1];
+        Log.i(tag, "Tickettype = " + ticketType.toString());
+        // MX takes the turn via Turn class
+        Turn turn = new Turn(ticketType, current);
+        Log.i(tag, "Zug von MX: TicketType ist " + turn.ticketType().toString() +
+                " und das Ziel ist " + turn.target());
+
         // overwrite starting point
         TextView start = findViewById(R.id.startingpoint);
         start.setText(current);
@@ -300,8 +316,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         map.getOverlays().add(marker);
 
         List<Connection> con_start = poi_start.getConnections();
-        ArrayAdapter adapter = new ArrayAdapter(
-            this,
+        ArrayAdapter adapter = new ArrayAdapter(this,
             androidx.appcompat.R.layout.support_simple_spinner_dropdown_item, con_start.toArray());
         spinner_con.setAdapter(adapter);
         spinner_con.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
@@ -464,7 +479,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         Polyline line = new Polyline();
         line.setPoints(gp);
         Paint paint = line.getOutlinePaint();
-        line.getOutlinePaint().setPathEffect(new DashPathEffect(new float[]{10, 20}, 0)); // Gepunktet
+        line.getOutlinePaint().setPathEffect(new DashPathEffect(new float[]{10, 20}, 0));
         float width = (float) 5*counter;
         paint.setStrokeWidth(width);
         //Log.i(tag, "transportMode: " + transportMode);
