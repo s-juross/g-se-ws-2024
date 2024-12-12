@@ -269,23 +269,28 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
      * @param view View
      */
     public void endMove(View view) throws NoTicketAvailableException {
-        // MX takes the turn
-        Turn turn = mxPlayer.getTurn();
-        // Logging of MX's new position and used transportation
-        Log.i(tag, "Position of MX after turn is " + mxPlayer.getPosition() +
-                " and the used transportation was: " + turn.ticketType().toString());
-
+        if (mxPlayer.getTramTickets() == 0 || mxPlayer.getScooterTickets() == 0 || mxPlayer.getBusTickets() == 0) {
+            Log.i(tag, "MX verwendete kein Verkehrsmittel.");
+            throw new NoTicketAvailableException();
+        }
+        else {
+            // MX takes the turn
+            Turn turn = mxPlayer.getTurn();
+            // Logging of MX's new position and used transportation
+            Log.i(tag, "Position of MX after turn is " + mxPlayer.getPosition() +
+                    " and the used transportation was: " + turn.ticketType().toString());
+        }
         // get the next chosen point
         Spinner spinner_con = findViewById(R.id.connection_start);
         String chosen = spinner_con.getSelectedItem().toString();
         String t = chosen.split(": | ->")[1];
         TicketType ticketType = null;
-        switch(t) {
-            case("escooter"):
+        switch (t) {
+            case ("escooter"):
                 ticketType = TicketType.SCOOTER;
-            case("bus"):
+            case ("bus"):
                 ticketType = TicketType.BUS;
-            case("tram"):
+            case ("tram"):
                 ticketType = TicketType.TRAM;
         }
         chosen = chosen.split("-> ")[1];
@@ -305,7 +310,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         double ln = poi_start.getLongitude().doubleValue();
         //Log.i(tag, "lat und long: " + lat + " und " + ln);
         // previous version
-        GeoPoint gp = new GeoPoint(lat,ln);
+        GeoPoint gp = new GeoPoint(lat, ln);
         // remove old point
         geoPoints.remove(0);
         // add new point
@@ -320,7 +325,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
 
         List<Connection> con_start = poi_start.getConnections();
         ArrayAdapter adapter = new ArrayAdapter(this,
-            androidx.appcompat.R.layout.support_simple_spinner_dropdown_item, con_start.toArray());
+                androidx.appcompat.R.layout.support_simple_spinner_dropdown_item, con_start.toArray());
         spinner_con.setAdapter(adapter);
         spinner_con.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
@@ -328,6 +333,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 // a new element was chosen.
                 String selectedItem = spinner_con.getSelectedItem().toString();
             }
+
             public void onNothingSelected(AdapterView<?> parent) {
             }
         });
