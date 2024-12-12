@@ -191,7 +191,8 @@ public class Startansicht extends AppCompatActivity  {
                 int scooterTickets = readInTickets(root, "escooter");
                 int tramTickets = readInTickets(root, "tram");
                 MX mxPlayer = playerFactory.createMx(busTickets, scooterTickets, tramTickets);
-                Log.i(tag, player.getPosition());
+                Log.i(tag, "Position of the first player: " + player.getPosition());
+                Log.i(tag, "Position of MX: " + mxPlayer.getPosition());
 
             } catch(CorruptedMapException c) {
                 Log.e(tag, "CorruptedMapException");
@@ -324,6 +325,12 @@ public class Startansicht extends AppCompatActivity  {
         }
         return(graph);
     }
+
+    /**
+     * @param root JsonNode root of the graph
+     * @param trans String type of transport
+     * @return the amount of tickets
+     */
     private int readInTickets(JsonNode root, String trans) {
         int graph = 0;
         // iterate over every point and line
@@ -388,7 +395,7 @@ public class Startansicht extends AppCompatActivity  {
             //List<PointOfInterest> destinations = poi.getDestinationsOfConnections();
             //Log.i(tag, destinations.toString());
             int nConnections = connections.size();
-            Log.i(tag, "amount of Connections: " + nConnections);
+            //Log.i(tag, "amount of Connections: " + nConnections);
                 for (Connection connection : connections) {
                     // counter has the information if the connection "connection" is occupied by
                     // multiple transports (if >1)
