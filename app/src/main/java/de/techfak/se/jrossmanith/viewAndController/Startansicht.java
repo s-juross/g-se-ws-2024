@@ -2,6 +2,7 @@ package de.techfak.se.jrossmanith.viewAndController;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.DashPathEffect;
 import android.graphics.Paint;
@@ -201,8 +202,22 @@ public class Startansicht extends AppCompatActivity  {
                         .setPositiveButton("Okay", ((dialog, id) -> finish()));
                 AlertDialog alert = builder.create();
                 alert.show();
-            } catch (JSONParseException | NoFreePositionException e) {
-                throw new RuntimeException(e);
+            } catch (JSONParseException e) {
+                AlertDialog.Builder builder = new AlertDialog.Builder(this);
+                Intent intent = new Intent(this, MainActivity.class);
+                builder.setTitle("Bei dem Verarbeiten der Geojson ist ein Fehler aufgetreten.")
+                        .setPositiveButton("Okay", ((dialog, id) -> startActivity(intent)));
+                AlertDialog alert = builder.create();
+                alert.show();
+            }
+            catch (NoFreePositionException e) {
+                AlertDialog.Builder builder = new AlertDialog.Builder(this);
+                Intent intent = new Intent(this, MainActivity.class);
+                builder.setTitle("Alle Standorte auf der Karte sind durch Detectives belegt" +
+                        "und damit ist kein freier Startpunkt mehr für M. X verfügbar.")
+                        .setPositiveButton("Okay", ((dialog, id) -> startActivity(intent)));
+                AlertDialog alert = builder.create();
+                alert.show();
             }
         } catch (JsonProcessingException e) {
             Log.e(tag, "Die Geojson-Datei ist leer!");
