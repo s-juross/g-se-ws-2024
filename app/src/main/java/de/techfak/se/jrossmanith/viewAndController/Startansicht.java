@@ -12,6 +12,7 @@ import android.util.Log;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.Button;
 import android.widget.Spinner;
 import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
@@ -52,6 +53,7 @@ import de.techfak.gse24.botlib.exceptions.NoFreePositionException;
 import de.techfak.se.jrossmanith.R;
 import de.techfak.se.jrossmanith.model.Connection;
 import de.techfak.se.jrossmanith.model.CorruptedMapException;
+import de.techfak.se.jrossmanith.model.Counter;
 import de.techfak.se.jrossmanith.model.GamePlayer;
 import de.techfak.se.jrossmanith.model.Model;
 import de.techfak.se.jrossmanith.model.POIGraph;
@@ -60,14 +62,14 @@ import de.techfak.se.jrossmanith.model.PointOfInterest;
 /**
  * The class Startansicht manages the game activity.
  */
-public class Startansicht extends AppCompatActivity  {
-    // implements PropertyChangeListener
+public class Startansicht extends AppCompatActivity implements PropertyChangeListener {
     String tag = "Startansicht";
     private MapView map = null;
     private final List<GeoPoint> geoPoints = new ArrayList<>();
     private Marker marker;
     private static JsonNode root;
     private final Model model = new Model();
+    private final Counter counter = new Counter();
 
     /**
      * you can set the JsonNode root
@@ -88,12 +90,15 @@ public class Startansicht extends AppCompatActivity  {
      *                           previously being shut down then this Bundle contains the data it most
      *                           recently supplied in {@link #onSaveInstanceState}.  <b><i>Note: Otherwise it is null.</i></b>
      */
-    @SuppressLint("SetTextI18n")
+    @SuppressLint({"SetTextI18n", "MissingInflatedId"})
     @Override
     protected void onCreate (Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.startansicht);
         //model.addObservers(this);
+        // set up the counter with UI
+        counter.addObserver(this);
+        View counterTextView = findViewById(R.id.counterTextView);
         // display map
         map = findViewById(R.id.map);
         Context ctx = getApplicationContext();
@@ -194,6 +199,10 @@ public class Startansicht extends AppCompatActivity  {
                 MX mxPlayer = playerFactory.createMx(busTickets, scooterTickets, tramTickets);
                 Log.i(tag, "Position of the first player: " + player.getPosition());
                 Log.i(tag, "Position of MX: " + mxPlayer.getPosition());
+
+                // increment counter of rounds
+                Button end_move = findViewById(R.id.end_move);
+                end_move.setOnClickListener(v -> counter.incValue());
 
             } catch(CorruptedMapException c) {
                 Log.e(tag, "CorruptedMapException");
@@ -304,6 +313,9 @@ public class Startansicht extends AppCompatActivity  {
             public void onNothingSelected(AdapterView<?> parent) {
             }
         });
+        // increment counter of rounds
+        Button end_move = findViewById(R.id.end_move);
+        end_move.setOnClickListener(v -> counter.incValue());
     }
 
     /**
@@ -471,13 +483,14 @@ public class Startansicht extends AppCompatActivity  {
      * @param evt A PropertyChangeEvent object describing the event source
      *            and the property that has changed.
      */
-    /*@Override
+    @Override
     public void propertyChange(PropertyChangeEvent evt) {
-        /*switch (evt.getPropertyName()) {
-            case "":
-
+        if ("value".equals(evt.getPropertyName())) {
+            int newValue = (int) evt.getNewValue();
+            TextView counterTextView = findViewById(R.id.counterTextView);
+            counterTextView.setText(String.valueOf(newValue));
         }
-    }*/
+    }
 }
 
 
