@@ -39,10 +39,6 @@ public class MainActivity extends AppCompatActivity implements PropertyChangeLis
         setContentView(R.layout.activity_main);
         model.addObservers(this);
 
-        /*gameApplication = (GameApplication) getApplication();
-        gameApplication.setPlayer(new Player(""));
-        gameApplication.getPlayer().addListener(this);*/
-
         List<String> l = getFolder("maps");
         ArrayList<String> l_geo = new ArrayList<>();
         String s = "Karte";
@@ -163,15 +159,4 @@ public class MainActivity extends AppCompatActivity implements PropertyChangeLis
         }
     }
 
-    /*public void saveName(View view) {
-        TextView playerNameView = findViewById(R.id.playerNameEditText);
-        String name = playerNameView.getText().toString();
-        gameApplication.getPlayer().setName(name);
-    }*/
-
-    /*@Override
-    protected void onDestroy() {
-        gameApplication.getPlayer().removeListener(this);
-        super.onDestroy();
-    }*/
 }

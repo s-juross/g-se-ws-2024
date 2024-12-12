@@ -51,6 +51,7 @@ import de.techfak.gse24.botlib.exceptions.NoFreePositionException;
 import de.techfak.se.jrossmanith.R;
 import de.techfak.se.jrossmanith.model.Connection;
 import de.techfak.se.jrossmanith.model.CorruptedMapException;
+import de.techfak.se.jrossmanith.model.GamePlayer;
 import de.techfak.se.jrossmanith.model.Model;
 import de.techfak.se.jrossmanith.model.POIGraph;
 import de.techfak.se.jrossmanith.model.PointOfInterest;
@@ -58,15 +59,15 @@ import de.techfak.se.jrossmanith.model.PointOfInterest;
 /**
  * The class Startansicht manages the game activity.
  */
-public class Startansicht extends AppCompatActivity implements PropertyChangeListener {
+public class Startansicht extends AppCompatActivity  {
+    // implements PropertyChangeListener
     String tag = "Startansicht";
     private MapView map = null;
     private final List<GeoPoint> geoPoints = new ArrayList<>();
     private Marker marker;
     private static JsonNode root;
     private final Model model = new Model();
-    // create the bot aka the player
-    Player player;
+
     /**
      * you can set the JsonNode root
      * @param root JsonNode
@@ -91,7 +92,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
     protected void onCreate (Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.startansicht);
-        model.addObservers(this);
+        //model.addObservers(this);
         // display map
         map = findViewById(R.id.map);
         Context ctx = getApplicationContext();
@@ -119,18 +120,6 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
             graph = readInGraph(root);
             // Graph von anzeigen
             // graph.displayGraph(tag, "Graph");
-            // Bot things...
-            try {
-                PlayerFactory playerFactory = new PlayerFactory(jsonContent, player);
-                int busTickets = readInTickets(root, "bus");
-                int scooterTickets = readInTickets(root, "escooter");
-                int tramTickets = readInTickets(root, "tram");
-                MX mxPlayer = playerFactory.createMx(busTickets, scooterTickets, tramTickets);
-            } catch (JSONParseException e) {
-                throw new RuntimeException(e);
-            } catch (NoFreePositionException e) {
-                throw new RuntimeException(e);
-            }
             try {
                 // test for corrupted POIs and try/catch them.
                 graph.poiMap.values().stream().filter(poi -> poi.getConnections().isEmpty()).forEach(poi -> {
@@ -195,7 +184,14 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                     public void onNothingSelected(AdapterView<?> parent) {
                     }
                 });
-
+                // create the bot aka the player
+                GamePlayer player = new GamePlayer(s);
+                PlayerFactory playerFactory = new PlayerFactory(jsonContent, player);
+                int busTickets = readInTickets(root, "bus");
+                int scooterTickets = readInTickets(root, "escooter");
+                int tramTickets = readInTickets(root, "tram");
+                MX mxPlayer = playerFactory.createMx(busTickets, scooterTickets, tramTickets);
+                Log.i(tag, player.getPosition());
 
             } catch(CorruptedMapException c) {
                 Log.e(tag, "CorruptedMapException");
@@ -204,6 +200,8 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                         .setPositiveButton("Okay", ((dialog, id) -> finish()));
                 AlertDialog alert = builder.create();
                 alert.show();
+            } catch (JSONParseException | NoFreePositionException e) {
+                throw new RuntimeException(e);
             }
         } catch (JsonProcessingException e) {
             Log.e(tag, "Die Geojson-Datei ist leer!");
@@ -451,13 +449,13 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
      * @param evt A PropertyChangeEvent object describing the event source
      *            and the property that has changed.
      */
-    @Override
+    /*@Override
     public void propertyChange(PropertyChangeEvent evt) {
         /*switch (evt.getPropertyName()) {
             case "":
 
-        }*/
-    }
+        }
+    }*/
 }
 
 

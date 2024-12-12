@@ -6,11 +6,12 @@ import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
 
-// Klasse für den Graphen, der die POIs und deren Verbindungen speichert
+/**
+ * Klasse für den Graphen, der die POIs und deren Verbindungen speichert
+ */
 public class POIGraph {
     private final PropertyChangeSupport observers = new PropertyChangeSupport(this);
     public Map<String, PointOfInterest> poiMap;
-
     public POIGraph() {
         poiMap = new HashMap<>();
     }
