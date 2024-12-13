@@ -73,7 +73,8 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
     private static JsonNode root;
     private final Counter counter = new Counter();
     private MX mxPlayer;
-    Ticket ticketDetective;
+    private Ticket ticketDetective;
+    private Ticket ticketMX;
     private POIGraph graph;
 
 
@@ -196,13 +197,20 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 // create the bot aka the player
                 GamePlayer player = new GamePlayer(s);
                 PlayerFactory playerFactory = new PlayerFactory(jsonContent, player);
-                Log.i(tag, "1");
-                Ticket ticketDetective = new Ticket(root, "Ticketanzahl Detectives");
-                Ticket ticketMX = new Ticket(root, "Ticketanzahl M. X");
-                Log.i(tag, "2");
-                ticketDetective.readInBusTickets();
-                ticketDetective.readInScooterTickets();
-                ticketDetective.readInTramTickets();
+                ticketDetective = new Ticket(root, "Ticketanzahl Detectives");
+                ticketMX = new Ticket(root, "Ticketanzahl M. X");
+                //ticketDetective.readInBusTickets();
+                //ticketDetective.readInScooterTickets();
+                //ticketDetective.readInTramTickets();
+                ticketDetective.readInAllTickets();
+                // display the value of available tickets
+                TextView busTicket = findViewById(R.id.busTicket);
+                TextView scooterTicket = findViewById(R.id.scooterTicket);
+                TextView tramTicket = findViewById(R.id.tramTicket);
+                busTicket.setText(String.valueOf(ticketDetective.getBusTickets()));
+                scooterTicket.setText(String.valueOf(ticketDetective.getScooterTickets()));
+                tramTicket.setText(String.valueOf(ticketDetective.getTramTickets()));
+                // read in MX's tickets
                 ticketMX.readInBusTickets();
                 ticketMX.readInScooterTickets();
                 ticketMX.readInTramTickets();
@@ -304,26 +312,39 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                     " and the used transportation was: " + turn.ticketType().toString());
         }
         // check if the detective still has tickets
-        //Log.i(tag,"HIER" +  String.valueOf(ticketDetective.getBusTickets()));
-        //if (ticketDetective.IsPositive()) {
-            // display the value of available tickets
-
+        if (ticketDetective.IsPositive()) {
             // get the next chosen point
             Spinner spinner_con = findViewById(R.id.connection_start);
             String chosen = spinner_con.getSelectedItem().toString();
             String t = chosen.split(": | ->")[1];
             TicketType ticketType = null;
-            switch (t) {
-                case ("escooter"):
-                    ticketType = TicketType.SCOOTER;
-                case ("bus"):
-                    ticketType = TicketType.BUS;
-                case ("tram"):
-                    ticketType = TicketType.TRAM;
+            // determine the type of the ticket
+            // MX gets the ticket of the detectives
+            if (t.equals("escooter")) {
+                ticketType = TicketType.SCOOTER;
+                mxPlayer.giveScooterTicket();
+            } else if (t.equals("bus")) {
+                ticketType = TicketType.BUS;
+                mxPlayer.giveBusTicket();
+            } else {
+                ticketType = TicketType.TRAM;
+                mxPlayer.giveTramTicket();
             }
             chosen = chosen.split("-> ")[1];
             Log.i(tag, "Ticket type chosen by the detective: " +
                     Objects.requireNonNull(ticketType));
+            // reduce the ticket amount of the chosen transportation by 1
+            ticketDetective.reduceTickets(String.valueOf(ticketType));
+            Log.i(tag, "Scooter " + String.valueOf(ticketDetective.getScooterTickets()));
+            Log.i(tag, "Tram " + String.valueOf(ticketDetective.getTramTickets()));
+            Log.i(tag, "Bus " +  String.valueOf(ticketDetective.getBusTickets()));
+            // display the value of available tickets
+            TextView busTicket = findViewById(R.id.busTicket);
+            TextView scooterTicket = findViewById(R.id.scooterTicket);
+            TextView tramTicket = findViewById(R.id.tramTicket);
+            busTicket.setText(String.valueOf(ticketDetective.getBusTickets()));
+            scooterTicket.setText(String.valueOf(ticketDetective.getScooterTickets()));
+            tramTicket.setText(String.valueOf(ticketDetective.getTramTickets()));
             // overwrite starting point
             TextView start = findViewById(R.id.startingpoint);
             start.setText(chosen);
@@ -364,7 +385,11 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 public void onNothingSelected(AdapterView<?> parent) {
                 }
             });
-       // }
+        }
+        else {
+            // later noch dialog window create.
+            Log.i(tag, "Detective hat kein Ticket mehr.");
+        }
     }
 
     /**

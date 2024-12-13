@@ -39,7 +39,7 @@ public class Ticket {
         // read type
         String featureType = jn.get("types").get("bus").get(wer).toString();
         featureType = featureType.substring(1, featureType.length() - 1);
-        setBusTickets(Integer.parseInt((featureType)));
+        busTickets = Integer.parseInt((featureType));
     }
     public void readInScooterTickets() {
         JsonNode jn = root.get("metadata");
@@ -55,8 +55,20 @@ public class Ticket {
         featureType = featureType.substring(1, featureType.length() - 1);
         tramTickets = Integer.parseInt((featureType));
     }
+    public void readInAllTickets() {
+        readInBusTickets();
+        readInScooterTickets();
+        readInTramTickets();
+    }
     public boolean IsPositive() {
         return busTickets >= 0 && scooterTickets >= 0 && tramTickets >= 0;
+    }
+    public void reduceTickets(String trans) {
+        if (trans.equals("Bus")) {
+            busTickets = busTickets-1;
+        } else if (trans.equals("eScooter")) {
+            scooterTickets = scooterTickets-1;
+        } else tramTickets = tramTickets-1;
     }
     public void addObserver(PropertyChangeListener observer) {
         observers.addPropertyChangeListener(observer);
