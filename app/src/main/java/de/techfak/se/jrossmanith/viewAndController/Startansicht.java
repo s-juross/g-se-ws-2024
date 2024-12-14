@@ -201,9 +201,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 PlayerFactory playerFactory = new PlayerFactory(jsonContent, player);
                 ticketDetective = new Ticket(root, "Ticketanzahl Detectives");
                 ticketMX = new Ticket(root, "Ticketanzahl M. X");
-                //ticketDetective.readInBusTickets();
-                //ticketDetective.readInScooterTickets();
-                //ticketDetective.readInTramTickets();
+                // read tickets from geojson
                 ticketDetective.readInAllTickets();
                 // display the value of available tickets
                 TextView busTicket = findViewById(R.id.busTicket);
@@ -213,10 +211,8 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 scooterTicket.setText(String.valueOf(ticketDetective.getScooterTickets()));
                 tramTicket.setText(String.valueOf(ticketDetective.getTramTickets()));
                 // read in MX's tickets
-                ticketMX.readInBusTickets();
-                ticketMX.readInScooterTickets();
-                ticketMX.readInTramTickets();
-                Log.i(tag, "3");
+                ticketMX.readInAllTickets();
+                // create MX bot
                 mxPlayer = playerFactory.createMx(ticketMX.getBusTickets(),
                         ticketMX.getScooterTickets(), ticketMX.getTramTickets());
                 Log.i(tag, "Position of the first player: " + player.getPosition());
@@ -318,18 +314,21 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 // determine the type of the ticket
                 // MX gets the ticket of the detectives
                 if (t.equals("escooter")) {
+                    // check if there are tickets
                     if (ticketDetective.getScooterTickets()>=1) {
                         ticketType = TicketType.SCOOTER;
                         mxPlayer.giveScooterTicket();
                     }
                     else throw new ZeroTicketException("escooter");
                 } else if (t.equals("bus")) {
+                    // check if there are tickets
                     if (ticketDetective.getBusTickets()>=1) {
                         ticketType = TicketType.BUS;
                         mxPlayer.giveBusTicket();
                     }
                     else throw new ZeroTicketException("bus");
                 } else {
+                    // check if there are tickets
                     if(ticketDetective.getTramTickets()>=1) {
                         ticketType = TicketType.TRAM;
                         mxPlayer.giveTramTicket();
@@ -337,15 +336,13 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                     else throw new ZeroTicketException("tram");
                 }
                 chosen = chosen.split("-> ")[1];
-                // check if detective still has a ticket for the chosen transportation
-
                 // reduce the ticket amount of the chosen transportation by 1
                 ticketDetective.reduceTickets(String.valueOf(ticketType));
                 Log.i(tag, "Ticket type chosen by the detective: " +
                         Objects.requireNonNull(ticketType));
-                Log.i(tag, "Scooter " + String.valueOf(ticketDetective.getScooterTickets()));
-                Log.i(tag, "Tram " + String.valueOf(ticketDetective.getTramTickets()));
-                Log.i(tag, "Bus " + String.valueOf(ticketDetective.getBusTickets()));
+                Log.i(tag, "Scooter MX " + String.valueOf(mxPlayer.getScooterTickets()));
+                Log.i(tag, "Tram MX" + String.valueOf(mxPlayer.getTramTickets()));
+                Log.i(tag, "Bus MX" + String.valueOf(mxPlayer.getBusTickets()));
                 // display the value of available tickets
                 TextView busTicket = findViewById(R.id.busTicket);
                 TextView scooterTicket = findViewById(R.id.scooterTicket);
@@ -402,6 +399,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
             } else {
                 // later noch dialog window create.
                 Log.i(tag, "Detective hat kein Ticket mehr.");
+                onBackPressed();
             }
         } catch (NoTicketAvailableException e) {
             AlertDialog.Builder builder = new AlertDialog.Builder(this);
@@ -571,7 +569,6 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         gp.remove(0);
         gp.remove(0);
     }
-
     public void ShowMX() {
         String position = mxPlayer.getPosition();
         PointOfInterest poi = graph.poiMap.get(position);
@@ -597,6 +594,16 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
             TextView counterTextView = findViewById(R.id.counterTextView);
             counterTextView.setText(String.valueOf(newValue));
         }
+    }
+    public void setStartingPoint() {
+        // set starting point
+        TextView start = findViewById(R.id.startingpoint);
+        // g contains all POIs
+        ArrayList<String> g = new ArrayList<>(graph.poiMap.keySet());
+        Random random = new Random();
+        int r = random.nextInt(g.size());
+        String s = g.get(r);
+        start.setText(s);
     }
 }
 
