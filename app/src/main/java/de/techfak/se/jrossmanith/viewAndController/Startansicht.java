@@ -337,7 +337,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
             ticketDetective.reduceTickets(String.valueOf(ticketType));
             Log.i(tag, "Scooter " + String.valueOf(ticketDetective.getScooterTickets()));
             Log.i(tag, "Tram " + String.valueOf(ticketDetective.getTramTickets()));
-            Log.i(tag, "Bus " +  String.valueOf(ticketDetective.getBusTickets()));
+            Log.i(tag, "Bus " + String.valueOf(ticketDetective.getBusTickets()));
             // display the value of available tickets
             TextView busTicket = findViewById(R.id.busTicket);
             TextView scooterTicket = findViewById(R.id.scooterTicket);
@@ -347,44 +347,48 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
             tramTicket.setText(String.valueOf(ticketDetective.getTramTickets()));
             // overwrite starting point
             TextView start = findViewById(R.id.startingpoint);
-            start.setText(chosen);
-            // overwrite connection_start
-            POIGraph graph;
-            JsonNode r = getRoot();
-            graph = readInGraph(r);
-            PointOfInterest poi_start = graph.poiMap.get(chosen);
-            // update map
-            double lat = Objects.requireNonNull(poi_start).getLatitude().doubleValue();
-            double ln = poi_start.getLongitude().doubleValue();
-            //Log.i(tag, "lat und long: " + lat + " und " + ln);
-            // previous version
-            GeoPoint gp = new GeoPoint(lat, ln);
-            // remove old point
-            geoPoints.remove(0);
-            // add new point
-            geoPoints.add(gp);
-            // center to selected point
-            IMapController mapController = map.getController();
-            map.post(() -> mapController.setCenter(geoPoints.get(1)));
-            map.getOverlays().remove(marker);
-            marker.setPosition(geoPoints.get(1));
-            marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
-            map.getOverlays().add(marker);
+            if (start.getText().equals(chosen)) {
+                Log.i(tag, "Wähle einen neuen Zielort aus.");
+            } else {
+                start.setText(chosen);
+                // overwrite connection_start
+                POIGraph graph;
+                JsonNode r = getRoot();
+                graph = readInGraph(r);
+                PointOfInterest poi_start = graph.poiMap.get(chosen);
+                // update map
+                double lat = Objects.requireNonNull(poi_start).getLatitude().doubleValue();
+                double ln = poi_start.getLongitude().doubleValue();
+                //Log.i(tag, "lat und long: " + lat + " und " + ln);
+                // previous version
+                GeoPoint gp = new GeoPoint(lat, ln);
+                // remove old point
+                geoPoints.remove(0);
+                // add new point
+                geoPoints.add(gp);
+                // center to selected point
+                IMapController mapController = map.getController();
+                map.post(() -> mapController.setCenter(geoPoints.get(1)));
+                map.getOverlays().remove(marker);
+                marker.setPosition(geoPoints.get(1));
+                marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+                map.getOverlays().add(marker);
 
-            List<Connection> con_start = poi_start.getConnections();
-            ArrayAdapter adapter = new ArrayAdapter(this,
-                    androidx.appcompat.R.layout.support_simple_spinner_dropdown_item, con_start.toArray());
-            spinner_con.setAdapter(adapter);
-            spinner_con.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-                @Override
-                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                    // a new element was chosen.
-                    String selectedItem = spinner_con.getSelectedItem().toString();
-                }
+                List<Connection> con_start = poi_start.getConnections();
+                ArrayAdapter adapter = new ArrayAdapter(this,
+                        androidx.appcompat.R.layout.support_simple_spinner_dropdown_item, con_start.toArray());
+                spinner_con.setAdapter(adapter);
+                spinner_con.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                    @Override
+                    public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                        // a new element was chosen.
+                        String selectedItem = spinner_con.getSelectedItem().toString();
+                    }
 
-                public void onNothingSelected(AdapterView<?> parent) {
-                }
-            });
+                    public void onNothingSelected(AdapterView<?> parent) {
+                    }
+                });
+            }
         }
         else {
             // later noch dialog window create.
