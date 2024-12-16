@@ -73,7 +73,6 @@ public class Ticket {
     public void addObserver(PropertyChangeListener observer) {
         observers.addPropertyChangeListener(observer);
     }
-
     public void removeObserver(PropertyChangeListener observer) {
         observers.removePropertyChangeListener(observer);
     }

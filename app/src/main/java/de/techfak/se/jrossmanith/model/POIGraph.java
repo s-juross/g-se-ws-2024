@@ -28,7 +28,6 @@ public class POIGraph {
             poiMap.put(name, poi);
         }
     }
-
     /**
      * @param fromPOIName String
      * @param toPOIName String
