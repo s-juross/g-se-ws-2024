@@ -4,7 +4,6 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
-import android.graphics.DashPathEffect;
 import android.graphics.Paint;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
@@ -104,7 +103,6 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         //model.addObservers(this);
         // set up the counter with UI
         counter.addObserver(this);
-        View counterTextView = findViewById(R.id.counterTextView);
         // display map
         map = findViewById(R.id.map);
         Context ctx = getApplicationContext();
@@ -133,6 +131,8 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 graph.poiMap.values().stream().filter(poi -> poi.getConnections().isEmpty()).forEach(poi -> {
                     throw new CorruptedMapException("Die Karte ist korrupt.");
                 });
+                // display all connections visibly
+                createConnections();
                 // set starting point
                 TextView start = findViewById(R.id.startingpoint);
                 // g contains all POIs
@@ -173,8 +173,6 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                     map.getOverlays().add(m);
                 }
                 marker.setIcon(ResourcesCompat.getDrawable(getResources(), org.osmdroid.library.R.drawable.person, null));
-                // display all connections visibly
-                createConnections();
                 // set new connections
                 List<Connection> con_start = poi_start.getConnections();
                 Spinner spinner_con = findViewById(R.id.connection_start);
@@ -185,7 +183,6 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                     @Override
                     public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                         // a new element was chosen.
-                        String selectedItem = spinner_con.getSelectedItem().toString();
                     }
 
                     public void onNothingSelected(AdapterView<?> parent) {
@@ -287,16 +284,25 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 map.getOverlays().remove(markerMX);
             }
             // catch NoTicketException
-            if (mxPlayer.getTramTickets() == 0 || mxPlayer.getScooterTickets() == 0 ||
-                    mxPlayer.getBusTickets() == 0) {
-                Log.i(tag, "MX verwendete kein Verkehrsmittel.");
-                throw new NoTicketAvailableException();
-            } else {
-                // MX takes the turn
-                Turn turn = mxPlayer.getTurn();
-                // Logging of MX's new position and used transportation
-                Log.i(tag, "Position of MX after turn is " + mxPlayer.getPosition() +
-                        " and the used transportation was: " + turn.ticketType().toString());
+            try {
+                // hier noch unsinnig
+                if (!hasTurnMX()) {
+                    Log.i(tag, "MX verwendete kein Verkehrsmittel.");
+                    throw new NoTicketAvailableException();
+                } else {
+                    // MX takes the turn
+                    Turn turn = mxPlayer.getTurn();
+                    // Logging of MX's new position and used transportation
+                    Log.i(tag, "Position of MX after turn is " + mxPlayer.getPosition() +
+                            " and the used transportation was: " + turn.ticketType().toString());
+                }
+            } catch (NoTicketAvailableException e) {
+                AlertDialog.Builder builder = new AlertDialog.Builder(this);
+                builder.setTitle("MX verwendete kein Verkehrsmittel und bleibt auf dem bisherigen Feld stehen.")
+                        .setPositiveButton("Okay", ((dialog, id) -> {
+                        }));
+                AlertDialog alert = builder.create();
+                alert.show();
             }
             // check if the detective still has tickets
             if (ticketDetective.IsPositive()) {
@@ -307,28 +313,39 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 TicketType ticketType = null;
                 // determine the type of the ticket
                 // MX gets the ticket of the detectives
-                if (t.equals("escooter")) {
-                    // check if there are tickets
-                    if (ticketDetective.getScooterTickets()>=1) {
-                        ticketType = TicketType.SCOOTER;
-                        mxPlayer.giveScooterTicket();
+                try {
+                    if (t.equals("escooter")) {
+                        // check if there are tickets
+                        if (ticketDetective.getScooterTickets()>=1) {
+                            ticketType = TicketType.SCOOTER;
+                            mxPlayer.giveScooterTicket();
+                        }
+                        else {
+                            throw new ZeroTicketException("escooter");
+                        }
+                    } else if (t.equals("bus")) {
+                        // check if there are tickets
+                        if (ticketDetective.getBusTickets()>=1) {
+                            ticketType = TicketType.BUS;
+                            mxPlayer.giveBusTicket();
+                        }
+                        else throw new ZeroTicketException("bus");
+                    } else {
+                        // check if there are tickets
+                        if(ticketDetective.getTramTickets()>=1) {
+                            ticketType = TicketType.TRAM;
+                            mxPlayer.giveTramTicket();
+                        }
+                        else throw new ZeroTicketException("tram");
                     }
-                    else throw new ZeroTicketException("escooter");
-                } else if (t.equals("bus")) {
-                    // check if there are tickets
-                    if (ticketDetective.getBusTickets()>=1) {
-                        ticketType = TicketType.BUS;
-                        mxPlayer.giveBusTicket();
+                } catch (ZeroTicketException e) {
+                    AlertDialog.Builder builder = new AlertDialog.Builder(this);
+                    builder.setTitle("Der Detektiv besitzt für das gewählte Verkehrsmittel keine Tickets mehr.")
+                            .setPositiveButton("Okay", ((dialog, id) -> {
+                            }));
+                    AlertDialog alert = builder.create();
+                    alert.show();
                     }
-                    else throw new ZeroTicketException("bus");
-                } else {
-                    // check if there are tickets
-                    if(ticketDetective.getTramTickets()>=1) {
-                        ticketType = TicketType.TRAM;
-                        mxPlayer.giveTramTicket();
-                    }
-                    else throw new ZeroTicketException("tram");
-                }
                 // this is the target position
                 chosen = chosen.split("-> ")[1];
                 // reduce the ticket amount of the chosen transportation by 1
@@ -384,7 +401,6 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                         @Override
                         public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                             // a new element was chosen.
-                            String selectedItem = spinner_con.getSelectedItem().toString();
                         }
 
                         public void onNothingSelected(AdapterView<?> parent) {
@@ -403,24 +419,10 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 gameEnds("MX");
                 onBackPressed();
             }
-        } catch (NoTicketAvailableException e) {
-            AlertDialog.Builder builder = new AlertDialog.Builder(this);
-            builder.setTitle("MX verwendete kein Verkehrsmittel und bleibt auf dem bisherigen Feld stehen.")
-                    .setPositiveButton("Okay", ((dialog, id) -> {}));
-            AlertDialog alert = builder.create();
-            alert.show();
         } catch (InvalidConnectionException e) {
             AlertDialog.Builder builder = new AlertDialog.Builder(this);
             builder.setTitle("Invalide Verbindung ausgewählt.")
                     .setPositiveButton("Okay", ((dialog, id) -> {}));
-            AlertDialog alert = builder.create();
-            alert.show();
-        }
-        catch (ZeroTicketException e) {
-            AlertDialog.Builder builder = new AlertDialog.Builder(this);
-            builder.setTitle("Der Detektiv besitzt für das gewählte Verkehrsmittel keine Tickets mehr.")
-                    .setPositiveButton("Okay", ((dialog, id) -> {
-                    }));
             AlertDialog alert = builder.create();
             alert.show();
         }
@@ -431,6 +433,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         // display who has won
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setTitle(winner + " has won the game.")
+                .setMessage("If you want to end the game, click on the back button!")
                 .setPositiveButton("Nice", ((dialog, id) -> {}));
         AlertDialog alert = builder.create();
         alert.show();
@@ -459,6 +462,39 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         }
         if (scooter>0) {
             PointOfInterest poi = graph.poiMap.get(chosen);
+            for(Connection connection : Objects.requireNonNull(poi).getConnections()) {
+                if (connection.getTransportMode().equals("scooter")) {
+                    return(true);
+                }
+            }
+        }
+        return false;
+    }
+
+    public boolean hasTurnMX() {
+        // check for every connection of the chosen target if there is a possible transportation
+        int tram = mxPlayer.getTramTickets();
+        int bus = mxPlayer.getBusTickets();
+        int scooter = mxPlayer.getScooterTickets();
+        String position = mxPlayer.getPosition();
+        if (tram>0) {
+            PointOfInterest poi = graph.poiMap.get(position);
+            for(Connection connection : Objects.requireNonNull(poi).getConnections()) {
+                if (connection.getTransportMode().equals("tram")) {
+                    return(true);
+                }
+            }
+        }
+        if (bus>0) {
+            PointOfInterest poi = graph.poiMap.get(position);
+            for(Connection connection : Objects.requireNonNull(poi).getConnections()) {
+                if (connection.getTransportMode().equals("bus")) {
+                    return(true);
+                }
+            }
+        }
+        if (scooter>0) {
+            PointOfInterest poi = graph.poiMap.get(position);
             for(Connection connection : Objects.requireNonNull(poi).getConnections()) {
                 if (connection.getTransportMode().equals("scooter")) {
                     return(true);
@@ -540,73 +576,53 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
      * angezeigt.
      */
     public void createConnections() {
-        setRoot(root);
-        POIGraph graph = readInGraph(root);
-        // get connection for every single POI
-        /*for (PointOfInterest poi : graph.poiMap.values()) {
-            for (PointOfInterest poi2 : graph.poiMap.values()) {
-                for (Connection connection : poi.getConnections()) {
-                    int nConnections = connection.getDestination().which(poi2);
-                }
-            }
-        }*/
+        ArrayList<PointOfInterest> a = new ArrayList<>();
         for (PointOfInterest poi : graph.poiMap.values()) {
-            //Log.i(tag, "Connections from " + poi + " = " + poi.getConnections());
-            List<Connection> connections = poi.getConnections();
-            //List<PointOfInterest> destinations = poi.getDestinationsOfConnections();
-            //Log.i(tag, destinations.toString());
-            int nConnections = connections.size();
-            //Log.i(tag, "amount of Connections: " + nConnections);
-                for (Connection connection : connections) {
-                    // counter has the information if the connection "connection" is occupied by
-                    // multiple transports (if >1)
-                    int counter = 1;
-                    List<String> vehicles = null;
-                    //vehicles.add(connection.getTransportMode());
-                    /*for (int i=1; i<connections.size(); i++) {
-                        if (connection.equals(connections.get(i))) {
-                            Log.i(tag, "I now remove " + connections.get(i));
-                            counter += 1;
-                            vehicles.add(connections.get(i).getTransportMode());
-                            connections.remove(i);
+            // check if there is already a connection drawn for this poi
+            if(!a.contains(poi)) {
+                int numberTargets = poi.getDestinationsOfConnections().size();
+                Log.i(tag, poi + "Anzahl Connections " + numberTargets);
+                for (PointOfInterest target : poi.getDestinationsOfConnections()) {
+                    int count = 1;
+                    for (Connection con : Objects.requireNonNull(poi.getConnections())) {
+                        if (con.getDestination().equals(target)) {
+                            // now you found the right connections
+                            DrawLine(poi, target, numberTargets - count+1, con.getTransportMode());
+                            count++;
                         }
                     }
-                    for (String vehicle : vehicles) {
-                        //DrawLine(poi, connection, counter, vehicle);
-                    }*/
-
+                    Log.i(tag, "Anzahl Verbindung für Target " + target + " is " + count);
                 }
+                a.add(poi);
             }
+            Log.i(tag, "A already contains this poi: " + poi);
         }
+    }
 
     /**
      * @param poi starting point
-     * @param connection line to be drawn
+     * @param target target point
      * @param counter for eventual parallel lines
      * @param transportMode transport mode
      */
-    public void DrawLine(PointOfInterest poi, Connection connection, int counter, String transportMode) {
+    public void DrawLine(PointOfInterest poi, PointOfInterest target, int counter, String transportMode) {
         GeoPoint geoPoint1 = new GeoPoint(poi.getLatitude().doubleValue(),
                 poi.getLongitude().doubleValue());
-        GeoPoint geoPoint2 = new GeoPoint(connection.getDestination().getLatitude().doubleValue(),
-                connection.getDestination().getLongitude().doubleValue());
-        //Log.i(tag, String.valueOf(geoPoint1));
-        //Log.i(tag, String.valueOf(geoPoint2));
+        GeoPoint geoPoint2 = new GeoPoint(target.getLatitude().doubleValue(),
+                target.getLongitude().doubleValue());
         List<GeoPoint> gp = new ArrayList<>();
         gp.add(geoPoint1);
         gp.add(geoPoint2);
         Polyline line = new Polyline();
         line.setPoints(gp);
         Paint paint = line.getOutlinePaint();
-        line.getOutlinePaint().setPathEffect(new DashPathEffect(new float[]{10, 20}, 0));
-        float width = (float) 5*counter;
+        float width = (float) 2*counter;
         paint.setStrokeWidth(width);
-        //Log.i(tag, "transportMode: " + transportMode);
         switch (transportMode) {
             case "escooter" -> paint.setColor(Color.RED);
-            case "tram" -> paint.setColor(Color.MAGENTA);
+            case "tram" -> paint.setColor(Color.GREEN);
             case "bus" -> paint.setColor(Color.BLUE);
-        } // hier noch gucken, wie man den Fall abdeckt, dass mehrere Verkehrsmittel eine Verbindung bedienen.
+        }
         // add line to map
         map.getOverlays().add(line);
         gp.remove(0);
@@ -637,16 +653,6 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
             TextView counterTextView = findViewById(R.id.counterTextView);
             counterTextView.setText(String.valueOf(newValue));
         }
-    }
-    public void setStartingPoint() {
-        // set starting point
-        TextView start = findViewById(R.id.startingpoint);
-        // g contains all POIs
-        ArrayList<String> g = new ArrayList<>(graph.poiMap.keySet());
-        Random random = new Random();
-        int r = random.nextInt(g.size());
-        String s = g.get(r);
-        start.setText(s);
     }
 }
 
