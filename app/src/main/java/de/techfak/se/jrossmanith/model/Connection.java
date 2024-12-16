@@ -1,11 +1,17 @@
 package de.techfak.se.jrossmanith.model;
 
-import androidx.annotation.NonNull;
+import org.osmdroid.util.GeoPoint;
+import org.osmdroid.views.overlay.Polyline;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * Class connection is used for administering connections.
  */
 public class Connection {
+    private Model model;
     private String transportMode;
     private PointOfInterest destination;
 
@@ -45,11 +51,11 @@ public class Connection {
      * translate to String
      * @return String
      */
-    @NonNull
     @Override
     public String toString() {
         return "Verbindungen: " + transportMode + " -> " + destination.getName();
     }
+
 }
 
 

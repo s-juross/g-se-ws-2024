@@ -1,19 +1,24 @@
 package de.techfak.se.jrossmanith.model;
 
-import java.beans.PropertyChangeListener;
-import java.beans.PropertyChangeSupport;
+import com.fasterxml.jackson.databind.JsonNode;
+
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Random;
 
 /**
  * Klasse für den Graphen, der die POIs und deren Verbindungen speichert
  */
 public class POIGraph {
-    private final PropertyChangeSupport observers = new PropertyChangeSupport(this);
+    public String startingPoint;
     public Map<String, PointOfInterest> poiMap;
     public POIGraph() {
         poiMap = new HashMap<>();
+    }
+    public POIGraph(JsonNode root) {
+        readInGraph(root);
     }
 
     /**
@@ -71,19 +76,50 @@ public class POIGraph {
             }
         }
     }
-
     /**
-     * @param observer PropertyChangeListener
+     * @param root JsonNode
      */
-    public void addObserver(PropertyChangeListener observer) {
-        observers.addPropertyChangeListener(observer);
+    private void readInGraph(JsonNode root) {
+        POIGraph graph = new POIGraph();
+        // iterate over every point and line
+        for (JsonNode jn : root.get("features")) {
+            // read type
+            String featureType = jn.get("geometry").get("type").asText();
+            if (featureType.equals("Point")) {
+                //  read coordinates
+                BigDecimal lat = jn.get("geometry").get("coordinates").get(1).decimalValue();
+                BigDecimal lon = jn.get("geometry").get("coordinates").get(0).decimalValue();
+                // read names
+                String name = jn.get("properties").get("name").asText();
+                // add point to data structure
+                graph.addPointOfInterest(name, lat, lon);
+            } else if (featureType.equals("LineString")) {
+                String name1 = jn.get("properties").get("routePoints").get("p1").asText();
+                String name2 = jn.get("properties").get("routePoints").get("p2").asText();
+                JsonNode transportation;
+                transportation = jn.get("properties").get("typeId");
+                for (JsonNode vehicle : transportation) {
+                    // in both directions
+                    String shortVehicle = String.valueOf(vehicle).substring(1, String.valueOf(vehicle).length() - 1);
+                    graph.addConnection(name1, name2, shortVehicle);
+                    graph.addConnection(name2, name1, shortVehicle);
+                }
+            }
+        }
     }
-
-    /**
-     * @param observer PropertyChangeListener
-     */
-    public void removeObserver(PropertyChangeListener observer) {
-        observers.removePropertyChangeListener(observer);
+    public PointOfInterest getStartingPoint() {
+        PointOfInterest poi_start = poiMap.get(startingPoint);
+        return(poi_start);
+    }
+    public String setStartingPoint() {
+        // g contains all POIs
+        ArrayList<String> g = new ArrayList<>(poiMap.keySet());
+        // create random object
+        Random random = new Random();
+        int r = random.nextInt(g.size());
+        this.startingPoint = g.get(r);
+        // set random starting point
+        return(g.get(r));
     }
 }
 
