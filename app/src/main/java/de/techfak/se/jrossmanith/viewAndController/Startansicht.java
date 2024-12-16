@@ -12,7 +12,6 @@ import android.util.Log;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
-import android.widget.Button;
 import android.widget.Spinner;
 import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
@@ -57,7 +56,6 @@ import de.techfak.se.jrossmanith.model.CorruptedMapException;
 import de.techfak.se.jrossmanith.model.Counter;
 import de.techfak.se.jrossmanith.model.GamePlayer;
 import de.techfak.se.jrossmanith.model.InvalidConnectionException;
-import de.techfak.se.jrossmanith.model.Model;
 import de.techfak.se.jrossmanith.model.POIGraph;
 import de.techfak.se.jrossmanith.model.PointOfInterest;
 import de.techfak.se.jrossmanith.model.Ticket;
@@ -78,8 +76,8 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
     private Ticket ticketDetective;
     private Ticket ticketMX;
     private POIGraph graph;
-
-
+    private String chosen;
+    private String t;
     /**
      * you can set the JsonNode root
      * @param root JsonNode
@@ -111,14 +109,12 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         // display map
         map = findViewById(R.id.map);
         Context ctx = getApplicationContext();
-
         IConfigurationProvider provider = Configuration.getInstance();
         provider.setUserAgentValue(ctx.getOpPackageName());
         provider.load(ctx, PreferenceManager.getDefaultSharedPreferences(ctx));
         // MAPNIK ist die Datenquelle
         map.setTileSource(TileSourceFactory.MAPNIK);
         map.setMultiTouchControls(true);
-
         // read in file
         String json = "maps/" + getIntent().getStringExtra("Json");
         Log.i(tag, "Contents of Geojson file " + json + ":");
@@ -286,7 +282,6 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
             // increment counter of rounds
             counter.incValue();
             int value = counter.getValue();
-            Log.i(tag, "Counter: " + value);
             // display MX in specific rounds
             if (value == 3 || value == 8 || value == 13 || value == 18) ShowMX();
             else if (value == 4 || value == 9 || value == 14 || value == 19) {
@@ -308,8 +303,8 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
             if (ticketDetective.IsPositive()) {
                 // get the next chosen point
                 Spinner spinner_con = findViewById(R.id.connection_start);
-                String chosen = spinner_con.getSelectedItem().toString();
-                String t = chosen.split(": | ->")[1];
+                chosen = spinner_con.getSelectedItem().toString();
+                t = chosen.split(": | ->")[1];
                 TicketType ticketType = null;
                 // determine the type of the ticket
                 // MX gets the ticket of the detectives
@@ -335,6 +330,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                     }
                     else throw new ZeroTicketException("tram");
                 }
+                // this is the target position
                 chosen = chosen.split("-> ")[1];
                 // reduce the ticket amount of the chosen transportation by 1
                 ticketDetective.reduceTickets(String.valueOf(ticketType));
@@ -352,6 +348,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 tramTicket.setText(String.valueOf(ticketDetective.getTramTickets()));
                 // overwrite starting point
                 TextView start = findViewById(R.id.startingpoint);
+                // check if the target if different to the current position
                 if (start.getText().equals(chosen)) {
                     Log.i(tag, "Wähle einen neuen Zielort aus.");
                     throw new InvalidConnectionException("Wähle einen neuen Zielort aus.");
@@ -365,7 +362,6 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                     // update map
                     double lat = Objects.requireNonNull(poi_start).getLatitude().doubleValue();
                     double ln = poi_start.getLongitude().doubleValue();
-                    //Log.i(tag, "lat und long: " + lat + " und " + ln);
                     // previous version
                     GeoPoint gp = new GeoPoint(lat, ln);
                     // remove old point
@@ -395,10 +391,15 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                         public void onNothingSelected(AdapterView<?> parent) {
                         }
                     });
+                    // check if game ends
+                    if (mxPlayer.getPosition().equals(chosen) || counter.getValue()==23 || !hasTurn()) {
+                        gameEnds();
+                    }
                 }
             } else {
                 // later noch dialog window create.
                 Log.i(tag, "Detective hat kein Ticket mehr.");
+                gameEnds();
                 onBackPressed();
             }
         } catch (NoTicketAvailableException e) {
@@ -423,7 +424,44 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
             alert.show();
         }
     }
+    public void gameEnds() {
+        // display position of MX visibly
+        ShowMX();
+        // display who has won
 
+    }
+
+    public boolean hasTurn() {
+        // check for every connection of the chosen target if there is a possible transportation
+        int tram = ticketDetective.getTramTickets();
+        int bus = ticketDetective.getBusTickets();
+        int scooter = ticketDetective.getScooterTickets();
+        if (tram>0) {
+            PointOfInterest poi = graph.poiMap.get(chosen);
+            for(Connection connection : Objects.requireNonNull(poi).getConnections()) {
+                if (connection.getTransportMode().equals("tram")) {
+                    return(true);
+                }
+            }
+        }
+        if (bus>0) {
+            PointOfInterest poi = graph.poiMap.get(chosen);
+            for(Connection connection : Objects.requireNonNull(poi).getConnections()) {
+                if (connection.getTransportMode().equals("bus")) {
+                    return(true);
+                }
+            }
+        }
+        if (scooter>0) {
+            PointOfInterest poi = graph.poiMap.get(chosen);
+            for(Connection connection : Objects.requireNonNull(poi).getConnections()) {
+                if (connection.getTransportMode().equals("scooter")) {
+                    return(true);
+                }
+            }
+        }
+        return false;
+    }
     /**
      * @param root JsonNode
      * @return POIGraph
