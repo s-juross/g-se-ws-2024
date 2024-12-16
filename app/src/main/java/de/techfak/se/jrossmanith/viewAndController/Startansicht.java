@@ -74,10 +74,9 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
     private final Counter counter = new Counter();
     private MX mxPlayer;
     private Ticket ticketDetective;
-    private Ticket ticketMX;
     private POIGraph graph;
     private String chosen;
-    private String t;
+
     /**
      * you can set the JsonNode root
      * @param root JsonNode
@@ -196,7 +195,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 GamePlayer player = new GamePlayer(s);
                 PlayerFactory playerFactory = new PlayerFactory(jsonContent, player);
                 ticketDetective = new Ticket(root, "Ticketanzahl Detectives");
-                ticketMX = new Ticket(root, "Ticketanzahl M. X");
+                Ticket ticketMX = new Ticket(root, "Ticketanzahl M. X");
                 // read tickets from geojson
                 ticketDetective.readInAllTickets();
                 // display the value of available tickets
@@ -304,7 +303,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 // get the next chosen point
                 Spinner spinner_con = findViewById(R.id.connection_start);
                 chosen = spinner_con.getSelectedItem().toString();
-                t = chosen.split(": | ->")[1];
+                String t = chosen.split(": | ->")[1];
                 TicketType ticketType = null;
                 // determine the type of the ticket
                 // MX gets the ticket of the detectives
@@ -336,9 +335,9 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 ticketDetective.reduceTickets(String.valueOf(ticketType));
                 Log.i(tag, "Ticket type chosen by the detective: " +
                         Objects.requireNonNull(ticketType));
-                Log.i(tag, "Scooter MX " + String.valueOf(mxPlayer.getScooterTickets()));
-                Log.i(tag, "Tram MX" + String.valueOf(mxPlayer.getTramTickets()));
-                Log.i(tag, "Bus MX" + String.valueOf(mxPlayer.getBusTickets()));
+                Log.i(tag, "Scooter MX " + mxPlayer.getScooterTickets());
+                Log.i(tag, "Tram MX " + mxPlayer.getTramTickets());
+                Log.i(tag, "Bus MX " + mxPlayer.getBusTickets());
                 // display the value of available tickets
                 TextView busTicket = findViewById(R.id.busTicket);
                 TextView scooterTicket = findViewById(R.id.scooterTicket);
@@ -350,8 +349,8 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 TextView start = findViewById(R.id.startingpoint);
                 // check if the target if different to the current position
                 if (start.getText().equals(chosen)) {
-                    Log.i(tag, "Wähle einen neuen Zielort aus.");
-                    throw new InvalidConnectionException("Wähle einen neuen Zielort aus.");
+                    Log.e(tag, "InvalidConnection");
+                    throw new InvalidConnectionException("InvalidConnection");
                 } else {
                     start.setText(chosen);
                     // overwrite connection_start
@@ -392,14 +391,16 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                         }
                     });
                     // check if game ends
-                    if (mxPlayer.getPosition().equals(chosen) || counter.getValue()==23 || !hasTurn()) {
-                        gameEnds();
+                    if (mxPlayer.getPosition().equals(chosen)) {
+                        gameEnds("The detective");
+                    } else if (counter.getValue()==23 || !hasTurn()){
+                        gameEnds("MX");
                     }
                 }
             } else {
                 // later noch dialog window create.
                 Log.i(tag, "Detective hat kein Ticket mehr.");
-                gameEnds();
+                gameEnds("MX");
                 onBackPressed();
             }
         } catch (NoTicketAvailableException e) {
@@ -424,11 +425,15 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
             alert.show();
         }
     }
-    public void gameEnds() {
+    public void gameEnds(String winner) {
         // display position of MX visibly
         ShowMX();
         // display who has won
-
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle(winner + " has won the game.")
+                .setPositiveButton("Nice", ((dialog, id) -> {}));
+        AlertDialog alert = builder.create();
+        alert.show();
     }
 
     public boolean hasTurn() {
