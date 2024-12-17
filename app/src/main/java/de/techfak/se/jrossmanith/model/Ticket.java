@@ -186,4 +186,8 @@ public class Ticket {
         }
         reduceTickets(String.valueOf(ticketType));
     }
+
+    public void setModel(Model model) {
+        this.model = model;
+    }
 }

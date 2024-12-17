@@ -1,7 +1,5 @@
 package de.techfak.se.jrossmanith.viewAndController;
 
-import static kotlin.text.ScreenFloatValueRegEx.value;
-
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
@@ -20,10 +18,6 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.res.ResourcesCompat;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 import org.osmdroid.api.IMapController;
 import org.osmdroid.config.Configuration;
 import org.osmdroid.config.IConfigurationProvider;
@@ -40,23 +34,17 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.Random;
 import java.util.stream.Collectors;
 
-import de.techfak.gse24.botlib.*;
-import de.techfak.gse24.botlib.exceptions.JSONParseException;
-import de.techfak.gse24.botlib.exceptions.NoFreePositionException;
 import de.techfak.gse24.botlib.exceptions.NoTicketAvailableException;
 import de.techfak.se.jrossmanith.R;
-import de.techfak.se.jrossmanith.model.*;
 import de.techfak.se.jrossmanith.model.Connection;
-import de.techfak.se.jrossmanith.model.GamePlayer;
 import de.techfak.se.jrossmanith.model.InvalidConnectionException;
 import de.techfak.se.jrossmanith.model.Model;
-import de.techfak.se.jrossmanith.model.POIGraph;
 import de.techfak.se.jrossmanith.model.PointOfInterest;
 import de.techfak.se.jrossmanith.model.ZeroTicketException;
 
@@ -64,13 +52,16 @@ import de.techfak.se.jrossmanith.model.ZeroTicketException;
  * The class Startansicht manages the game activity.
  */
 public class Startansicht extends AppCompatActivity implements PropertyChangeListener {
-    private String tag = "Startansicht";
+    private final String tag = "Startansicht";
     private MapView map = null;
-    private final List<GeoPoint> geoPoints = new ArrayList<>();
+    public List<GeoPoint> geoPoints = new ArrayList<>();
     private Marker marker;
     private Marker markerMX;
     // this is the random starting point
     private String s;
+    private PointOfInterest poi_start;// = new PointOfInterest(null,null,null);
+    private PointOfInterest poiTBD;// = new PointOfInterest(null, null, null);
+    private PointOfInterest targetTBD;
     private final Model model = new Model();
 
     /**
@@ -84,8 +75,6 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         super.onCreate(savedInstanceState);
         setContentView(R.layout.startansicht);
         model.addObservers(this);
-        // set up the counter with UI
-        //counter.addObserver(this);
         // display map
         map = findViewById(R.id.map);
         Context ctx = getApplicationContext();
@@ -100,86 +89,20 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         Log.i(tag, "Contents of Geojson file " + json + ":");
         BufferedReader br = new BufferedReader(new InputStreamReader(getFileInputStream(json)));
         String jsonContent = br.lines().collect(Collectors.joining());
+        model.root.setModel(model);
+        model.graph.setModel(model);
+        //model.ticketDetective.setModel(model);
+        //model.ticketMX.setModel(model);
+        model.root.setRoot(jsonContent);
         // initiate Object Mapper
-        ObjectMapper om = new ObjectMapper();
-        model.checkForCorruptMap(jsonContent);
-        try {
-            try {
-                // display all connections visibly
-                createConnections();
-                // set starting point
-                TextView start = findViewById(R.id.startingpoint);
-                // g contains all POIs
-                /*ArrayList<String> g = new ArrayList<>(graph.poiMap.keySet());
-                Random random = new Random();
-                int r = random.nextInt(g.size());
-                String s = g.get(r);*/
-                // eventuell brauche ich die nächste Zeile gar nicht.
-                model.setStartingPoint();
-                start.setText(s);
-                // display all available POIs
-                PointOfInterest poi_start = model.getStartingPoint();
-                double lat = Objects.requireNonNull(poi_start).getLatitude().doubleValue();
-                double ln = poi_start.getLongitude().doubleValue();
-                geoPoints.add(new GeoPoint(52.0367271, 8.4930526));
-                geoPoints.add(new GeoPoint(lat,ln));
-                // center and zoom to selected point
-                IMapController mapController = map.getController();
-                map.post(() -> {
-                    map.zoomToBoundingBox(BoundingBox.fromGeoPointsSafe(geoPoints), false);
-                    mapController.setCenter(geoPoints.get(1));
-                });
-                // set marker for the start position
-                marker = new Marker(map);
-                marker.setPosition(geoPoints.get(1));
-                marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
-                map.getOverlays().add(marker);
-                // set markers for all POIs of the map
-                for(int i = 0; i<g.size(); i++) {
-                    // display all available POIs
-                    PointOfInterest poi = model.getStartingPoint();
-                    double la = Objects.requireNonNull(poi).getLatitude().doubleValue();
-                    double lo = poi.getLongitude().doubleValue();
-                    GeoPoint geoP = new GeoPoint(la, lo);
-                    // set marker for the start position
-                    Marker m = new Marker(map);
-                    m.setPosition(geoP);
-                    m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
-                    m.setTitle(poi.getName());
-                    map.getOverlays().add(m);
-                }
-                marker.setIcon(ResourcesCompat.getDrawable(getResources(),
-                        org.osmdroid.library.R.drawable.person, null));
-                // set new connections
-                List<Connection> con_start = poi_start.getConnections();
-                Spinner spinner_con = findViewById(R.id.connection_start);
-                ArrayAdapter adapter = new ArrayAdapter(this,
-                        androidx.appcompat.R.layout.support_simple_spinner_dropdown_item, con_start.toArray());
-                spinner_con.setAdapter(adapter);
-                spinner_con.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-                    @Override
-                    public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                        // a new element was chosen.
-                    }
-                    public void onNothingSelected(AdapterView<?> parent) {
-                    }
-                });
-                model.readInAllTickets();
-                // create MX bot
-                model.createBot(jsonContent);
-                //Log.i(tag, "Position of the first player: " + player.getPosition());
-                //Log.i(tag, "Position of MX: " + mxPlayer.getPosition());
-            } catch (JSONParseException e) {
-                AlertDialog.Builder builder = new AlertDialog.Builder(this);
-                Intent intent = new Intent(this, MainActivity.class);
-                builder.setTitle("Bei dem Verarbeiten der Geojson ist ein Fehler aufgetreten.")
-                        .setPositiveButton("Okay", ((dialog, id) -> startActivity(intent)));
-                AlertDialog alert = builder.create();
-                alert.show();
-            }
-        } catch (JsonProcessingException e) {
-            Log.e(tag, "Die Geojson-Datei ist leer!");
-        }
+        // display all connections visibly
+        model.setStartingPoint();
+        createConnections();
+        //model.readInAllTickets();
+        // create MX bot
+        //model.createBot(jsonContent);
+        //Log.i(tag, "Position of the first player: " + player.getPosition());
+        //Log.i(tag, "Position of MX: " + mxPlayer.getPosition());
     }
     /**
      * OnClick for the Button Zurück
@@ -234,8 +157,8 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         }
     }
     public void NormalTurn() {
-        // get the next chosen point
         Spinner spinner_con = findViewById(R.id.connection_start);
+        // get selected element
         String chosen = spinner_con.getSelectedItem().toString();
         String t = chosen.split(": | ->")[1];
         // determine the type of the ticket. MX gets the ticket of the detectives.
@@ -244,8 +167,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         // this is the target position
         chosen = chosen.split("-> ")[1];
         model.setChosen(chosen);
-        //Log.i(tag, "Ticket type chosen by the detective: " +
-        //        Objects.requireNonNull(ticketType));
+        //Log.i(tag, "Ticket type chosen by the detective: " + ticketType);
         //Log.i(tag, "Scooter MX " + mxPlayer.getScooterTickets());
         //Log.i(tag, "Tram MX " + mxPlayer.getTramTickets());
         //Log.i(tag, "Bus MX " + mxPlayer.getBusTickets());
@@ -258,40 +180,10 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
             Log.e(tag, "InvalidConnection");
             throw new InvalidConnectionException("InvalidConnection");
         } else {
-            // display all available POIs
-            PointOfInterest poi_start = model.getStartingPoint();
+            // display new target
             start.setText(chosen);
-            // update map
-            double lat = Objects.requireNonNull(poi_start).getLatitude().doubleValue();
-            double ln = poi_start.getLongitude().doubleValue();
-            // previous version
-            GeoPoint gp = new GeoPoint(lat, ln);
-            // remove old point
-            geoPoints.remove(0);
-            // add new point
-            geoPoints.add(gp);
-            // center to selected point
-            IMapController mapController = map.getController();
-            map.post(() -> mapController.setCenter(geoPoints.get(1)));
-            map.getOverlays().remove(marker);
-            marker.setPosition(geoPoints.get(1));
-            marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
-            map.getOverlays().add(marker);
-
-            List<Connection> con_start = poi_start.getConnections();
-            ArrayAdapter adapter = new ArrayAdapter(this,
-                    androidx.appcompat.R.layout.support_simple_spinner_dropdown_item,
-                    con_start.toArray());
-            spinner_con.setAdapter(adapter);
-            spinner_con.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-                @Override
-                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                    // a new element was chosen.
-                }
-
-                public void onNothingSelected(AdapterView<?> parent) {
-                }
-            });
+            // display all available POIs
+            model.graph.updateMap(chosen);
             // check if game ends
             model.hasTurn();
         }
@@ -346,8 +238,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
      * angezeigt.
      */
     public void createConnections() {
-        ArrayList<PointOfInterest> a = new ArrayList<>();
-        model.getGraph();
+        model.graph.DrawGraph();
     }
 
     /**
@@ -356,18 +247,22 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
      * @param counter for eventual parallel lines
      * @param transportMode transport mode
      */
-    public void DrawLine(PointOfInterest poi, PointOfInterest target, int counter, String transportMode) {
-        GeoPoint geoPoint1 = new GeoPoint(poi.getLatitude().doubleValue(),
-                poi.getLongitude().doubleValue());
-        GeoPoint geoPoint2 = new GeoPoint(target.getLatitude().doubleValue(),
-                target.getLongitude().doubleValue());
+    public void DrawLine(String poi, String target, String counter, String transportMode) {
+        Log.i(tag, "poiTBD " + poi);
+        model.graph.getPoint(poi,"poi");
+        model.graph.getPoint(target,"target");
+
+        GeoPoint geoPoint1 = new GeoPoint(poiTBD.getLatitude().doubleValue(),
+                poiTBD.getLongitude().doubleValue());
+        GeoPoint geoPoint2 = new GeoPoint(targetTBD.getLatitude().doubleValue(),
+                targetTBD.getLongitude().doubleValue());
         List<GeoPoint> gp = new ArrayList<>();
         gp.add(geoPoint1);
         gp.add(geoPoint2);
         Polyline line = new Polyline();
         line.setPoints(gp);
         Paint paint = line.getOutlinePaint();
-        float width = (float) 2*counter;
+        float width = (float) 2 * Integer.parseInt(counter);
         paint.setStrokeWidth(width);
         switch (transportMode) {
             case "escooter" -> paint.setColor(Color.RED);
@@ -390,6 +285,9 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
      */
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        AlertDialog alert = builder.create();
+
         switch (evt.getPropertyName()) {
             case "value":
                 int newValue = (int) evt.getNewValue();
@@ -402,10 +300,8 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 }
             case "MapCorrupt":
                 Log.e(tag, "CorruptedMapException");
-                AlertDialog.Builder builder = new AlertDialog.Builder(this);
                 builder.setTitle("Die Karte ist korrupt. Bitte wähle eine andere!")
                         .setPositiveButton("Okay", ((dialog, id) -> finish()));
-                AlertDialog alert = builder.create();
                 alert.show();
             case "getDetectiveBusTickets":
                 TextView busTicket = findViewById(R.id.busTicket);
@@ -417,13 +313,75 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 TextView tramTicket = findViewById(R.id.tramTicket);
                 tramTicket.setText(evt.getNewValue().toString());
             case "RandomStart":
-                String s = evt.getNewValue().toString();
+                // set starting point
+                TextView start = findViewById(R.id.startingpoint);
+                String r = (String) evt.getNewValue();
+                String[] re = r.split(",");
+                start.setText(re[0]);
+                // display all available POIs
+                double lat = new Double(re[1]);
+                double ln = new Double(re[2]);
+                Log.i(tag, "lat und lon: " + lat +", "+ ln);
+                geoPoints.add(new GeoPoint(52.0367271, 8.4930526));
+                geoPoints.add(new GeoPoint(lat, ln));
+                // center and zoom to selected point
+                IMapController mapController = map.getController();
+                IMapController finalMapController1 = mapController;
+                map.post(() -> {
+                    map.zoomToBoundingBox(BoundingBox.fromGeoPointsSafe(geoPoints), false);
+                    finalMapController1.setCenter(geoPoints.get(1));
+                });
+                // set marker for the start position
+                marker = new Marker(map);
+                marker.setPosition(geoPoints.get(1));
+                marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+                map.getOverlays().add(marker);
+
+                // ab hier macht es keinen Sinn mehr, dass das in dieser Methode ist.
+                // set markers for all POIs of the map
+                //model.graph.getListElementOfPOIs();
+
+                // display all available POIs
+                /*r = (String) evt.getNewValue();
+                re = r.split(",");
+                start.setText(re[0]);
+                // display all available POIs
+                double lo = new Double(re[1]);
+                double la = new Double(re[2]);
+                GeoPoint geoP = new GeoPoint(la, lo);
+                // set marker for the start position
+                Marker m = new Marker(map);
+                m.setPosition(geoP);
+                m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+                m.setTitle(poiL.getName());
+                map.getOverlays().add(m);
+
+                // set icon
+                marker.setIcon(ResourcesCompat.getDrawable(getResources(),
+                        org.osmdroid.library.R.drawable.person, null));
+                // set new connections
+                List<Connection> con_start = poi_start.getConnections();
+                Spinner spinner_con = findViewById(R.id.connection_start);
+                ArrayAdapter adapter = new ArrayAdapter(this,
+                        androidx.appcompat.R.layout.support_simple_spinner_dropdown_item, con_start.toArray());
+                spinner_con.setAdapter(adapter);
+                spinner_con.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                    @Override
+                    public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                        // a new element was chosen.
+                    }
+                    public void onNothingSelected(AdapterView<?> parent) {
+                    }
+                });
+
+                 */
             case "NoFreePosition":
                 builder = new AlertDialog.Builder(this);
                 Intent intent = new Intent(this, MainActivity.class);
+                Intent finalIntent = intent;
                 builder.setTitle("Alle Standorte auf der Karte sind durch Detectives belegt" +
                                 "und damit ist kein freier Startpunkt mehr für M. X verfügbar.")
-                        .setPositiveButton("Okay", ((dialog, id) -> startActivity(intent)));
+                        .setPositiveButton("Okay", ((dialog, id) -> startActivity(finalIntent)));
                 alert = builder.create();
                 alert.show();
             case "MXWins":
@@ -461,7 +419,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 alert.show();
             case "getMXPosition":
                 PointOfInterest poi = (PointOfInterest) evt.getNewValue();
-                double lat = Objects.requireNonNull(poi).getLatitude().doubleValue();
+                lat = Objects.requireNonNull(poi).getLatitude().doubleValue();
                 double lon = poi.getLongitude().doubleValue();
                 // set marker for the start position
                 markerMX = new Marker(map);
@@ -471,28 +429,88 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 markerMX.setIcon(ResourcesCompat.getDrawable(getResources(),
                         org.osmdroid.library.R.drawable.person, null));
                 map.getOverlays().add(markerMX);
-            case "getGraph":
-                // DAS HIER GEHT AUF JEDEN fALL NOCH NICHT:
-                for (PointOfInterest poi : (POIGraph) evt.getNewValue().poiMap.values()) {
-                    // check if there is already a connection drawn for this poi
-                    if(!a.contains(poi)) {
-                        int numberTargets = poi.getDestinationsOfConnections().size();
-                        Log.i(tag, poi + "Anzahl Connections " + numberTargets);
-                        for (PointOfInterest target : poi.getDestinationsOfConnections()) {
-                            int count = 1;
-                            for (Connection con : Objects.requireNonNull(poi.getConnections())) {
-                                if (con.getDestination().equals(target)) {
-                                    // now you found the right connections
-                                    DrawLine(poi, target, numberTargets - count+1, con.getTransportMode());
-                                    count++;
-                                }
-                            }
-                            Log.i(tag, "Anzahl Verbindung für Target " + target + " is " + count);
-                        }
-                        a.add(poi);
-                    }
-                    Log.i(tag, "A already contains this poi: " + poi);
+            case "DrawLine":
+                String h = evt.getNewValue().toString();
+                String[] hSplit = h.split(",");
+                Log.i(tag, String.valueOf(hSplit.length));
+                DrawLine(hSplit[0], hSplit[1], hSplit[2], hSplit[3]);
+            case "getPoint":
+                String st = evt.getOldValue().toString();
+                String uv = (String) evt.getNewValue();
+                String[] w = uv.split(",");
+                Log.i(tag, "st soll " +st);
+                BigDecimal biggi1 = new BigDecimal(w[1]);
+                BigDecimal biggi2 = new BigDecimal(w[2]);
+                Log.i(tag, w[1] + " und " + w[2]);
+                if(st.equals("target")) {
+                    targetTBD = new PointOfInterest(w[0],
+                            biggi1, biggi2);
+                } else if (st.equals("poi")) {
+                    poiTBD = new PointOfInterest(w[0],
+                            biggi1,
+                            biggi2);
                 }
+            case "getStartingPoint":
+                String u = (String) evt.getNewValue();
+                String[] v = u.split(",");
+                BigDecimal bigg1 = new BigDecimal(v[1]);
+                BigDecimal bigg2 = new BigDecimal(v[2]);
+                poi_start = new PointOfInterest(v[0], bigg1, bigg2);
+            /*case "getListElementOfPOIs":
+                // display all available POIs
+                PointOfInterest poiL = (PointOfInterest) evt.getNewValue();
+                double lo = poiL.getLongitude().doubleValue();
+                double la = Objects.requireNonNull(poiL).getLatitude().doubleValue();
+                GeoPoint geoP = new GeoPoint(la, lo);
+                // set marker for the start position
+                Marker m = new Marker(map);
+                m.setPosition(geoP);
+                m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+                m.setTitle(poiL.getName());
+                map.getOverlays().add(m);*/
+            case "JSONParseException":
+                builder = new AlertDialog.Builder(this);
+                intent = new Intent(this, MainActivity.class);
+                Intent finalIntent1 = intent;
+                builder.setTitle("Bei dem Verarbeiten der Geojson ist ein Fehler aufgetreten.")
+                        .setPositiveButton("Okay", ((dialog, id) -> startActivity(finalIntent1)));
+                alert = builder.create();
+                alert.show();
+            case "updateMap":
+                u = (String) evt.getNewValue();
+                v = u.split(",");
+                bigg1 = new BigDecimal(v[1]);
+                bigg2 = new BigDecimal(v[2]);
+                PointOfInterest poi_chosen = new PointOfInterest(v[0], bigg1, bigg2);
+                Log.i(tag, "name poi chosen " + poi_chosen.getName());
+                // update map
+                GeoPoint gp = new GeoPoint(poi_chosen.getLatitude().doubleValue(),
+                        poi_chosen.getLongitude().doubleValue());
+                // remove old point
+                geoPoints.remove(0);
+                // add new point
+                geoPoints.add(gp);
+                // center to selected point
+                mapController = map.getController();
+                IMapController finalMapController = mapController;
+                map.post(() -> finalMapController.setCenter(geoPoints.get(1)));
+                map.getOverlays().remove(marker);
+                marker.setPosition(geoPoints.get(1));
+                marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+                map.getOverlays().add(marker);
+                // get the next chosen point
+                List<Connection> con_start = poi_start.getConnections();
+                Spinner spinner_con = findViewById(R.id.connection_start);
+                ArrayAdapter adapter = new ArrayAdapter(this,
+                        androidx.appcompat.R.layout.support_simple_spinner_dropdown_item,
+                        con_start.toArray());
+                spinner_con.setAdapter(adapter);
+                spinner_con.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                    @Override
+                    public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {}
+                    public void onNothingSelected(AdapterView<?> parent) {
+                    }
+                });
         }
     }
 }

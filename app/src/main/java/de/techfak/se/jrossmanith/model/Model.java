@@ -1,7 +1,12 @@
 package de.techfak.se.jrossmanith.model;
 
+import android.util.Log;
+
+import com.fasterxml.jackson.databind.JsonNode;
+
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
+import java.math.BigDecimal;
 
 import de.techfak.gse24.botlib.MX;
 import de.techfak.gse24.botlib.PlayerFactory;
@@ -9,15 +14,15 @@ import de.techfak.gse24.botlib.exceptions.JSONParseException;
 import de.techfak.gse24.botlib.exceptions.NoFreePositionException;
 
 public class Model {
-    PropertyChangeSupport observers = new PropertyChangeSupport(this);
-    public MyOwnMapper mapper;
-    Root root;
+    public PropertyChangeSupport observers = new PropertyChangeSupport(this);
+    public Root root = new Root();
     public Counter counter = new Counter();
-    MX mxPlayer;
-    public Ticket ticketDetective = new Ticket(root.getRoot(), "Ticketanzahl Detectives");
-    Ticket ticketMX = new Ticket(root.getRoot(), "Ticketanzahl M. X");
+    public MX mxPlayer;
+    // they are initialized when the root is set
+    public Ticket ticketDetective = null;
+    public Ticket ticketMX = null;
     // directly read in graph
-    POIGraph graph = new POIGraph(root.getRoot());
+    public POIGraph graph = new POIGraph();
     String chosen;
 
     /**
@@ -33,7 +38,7 @@ public class Model {
         return type.equals("geojson");
     }
     public void checkForCorruptMap(String jsonContent) {
-        mapper.checkForCorruptMap(jsonContent);
+        root.checkForCorruptMap(jsonContent);
     }
     public void readInAllTickets() {
         setTickets();
@@ -48,14 +53,37 @@ public class Model {
         // read in tickets for MX
         ticketMX.readInAllTickets();
     }
-    public PointOfInterest getStartingPoint() {
-        observers.firePropertyChange("getStartingPoint", "",
-                graph.getStartingPoint());
-        return graph.getStartingPoint();
+    public void readInGraph(JsonNode root) {
+        // iterate over every point and line
+        for (JsonNode jn : root.get("features")) {
+            // read type
+            String featureType = jn.get("geometry").get("type").asText();
+            if (featureType.equals("Point")) {
+                //  read coordinates
+                BigDecimal lat = jn.get("geometry").get("coordinates").get(1).decimalValue();
+                BigDecimal lon = jn.get("geometry").get("coordinates").get(0).decimalValue();
+                // read names
+                String name = jn.get("properties").get("name").asText();
+                // add point to data structure
+                graph.addPointOfInterest(name, lat, lon);
+            } else if (featureType.equals("LineString")) {
+                String name1 = jn.get("properties").get("routePoints").get("p1").asText();
+                String name2 = jn.get("properties").get("routePoints").get("p2").asText();
+                JsonNode transportation;
+                transportation = jn.get("properties").get("typeId");
+                for (JsonNode vehicle : transportation) {
+                    // in both directions
+                    String shortVehicle = String.valueOf(vehicle).substring(1, String.valueOf(vehicle).length() - 1);
+                    graph.addConnection(name1, name2, shortVehicle);
+                    graph.addConnection(name2, name1, shortVehicle);
+                }
+            }
+        }
     }
     public void setStartingPoint() {
-        observers.firePropertyChange("RandomStart", "", graph.setStartingPoint());
-        graph.setStartingPoint();
+        PointOfInterest p = graph.poiMap.get(graph.startingPoint);
+        observers.firePropertyChange("RandomStart", "noStart",
+                p.getName() + ","+p.getLatitude()+","+p.getLongitude());
     }
     public void setTickets() {
         observers.firePropertyChange("getDetectiveBusTickets",
@@ -70,13 +98,13 @@ public class Model {
         try {
             GamePlayer player = new GamePlayer(graph.setStartingPoint());
             PlayerFactory playerFactory = new PlayerFactory(jsonContent, player);
-            mxPlayer = playerFactory.createMx(ticketMX.getBusTickets(),
+            this.mxPlayer = playerFactory.createMx(ticketMX.getBusTickets(),
                     ticketMX.getScooterTickets(), ticketMX.getTramTickets());
+            Log.i("Startansicht","Busticket: " + mxPlayer.getPosition());
         } catch (NoFreePositionException e) {
-           observers.firePropertyChange("NoFreePosition",
-                    false, true);
+           observers.firePropertyChange("NoFreePosition","","");
         } catch (JSONParseException e) {
-            throw new RuntimeException(e);
+            observers.firePropertyChange("JSONParseException","","");
         }
 
     }
@@ -98,7 +126,7 @@ public class Model {
                 graph.poiMap.get(position));
     }
     public void getGraph() {
-        observers.firePropertyChange("getGraph", "", (POIGraph) graph);
+        observers.firePropertyChange("getGraph", "", graph);
     }
     public void determineType(String t) {ticketDetective.determineType(t);}
     public void addObservers(PropertyChangeListener observer) {

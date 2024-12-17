@@ -1,24 +1,28 @@
 package de.techfak.se.jrossmanith.model;
 
+import android.util.Log;
+
 import com.fasterxml.jackson.databind.JsonNode;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 
 /**
  * Klasse für den Graphen, der die POIs und deren Verbindungen speichert
  */
 public class POIGraph {
+    Model model;
     public String startingPoint;
     public Map<String, PointOfInterest> poiMap;
     public POIGraph() {
         poiMap = new HashMap<>();
     }
     public POIGraph(JsonNode root) {
-        readInGraph(root);
+        model.readInGraph(root);
     }
 
     /**
@@ -48,68 +52,36 @@ public class POIGraph {
             fromPOI.addConnection(connection);
         }
     }
-
-    /**
-     * Methode zur Anzeige aller POIs und ihrer Verbindungen
-     * @param tag String
-     * @param name String
-     */
-    public void displayGraph(String tag, String name) {
-        if (name.equals("corrupted")) {
-            //Log.i(tag, "Diese POIs aus der corrupted.geojson Datei besitzen keine Verbindungen:");
-            for (PointOfInterest poi : poiMap.values()) {
-                if (poi.getConnections().isEmpty()) {
-                    //Log.i(tag, poi.toString());
-                }
-            }
-        } else {
-            //Log.i(tag, "Graph aus Datei " + name);
-            for (PointOfInterest poi : poiMap.values()) {
-                //Log.i(tag, poi.toString());
-                if (!poi.getConnections().isEmpty()) {
-                    for (Connection connection : poi.getConnections()) {
-                        //Log.i(tag, connection.toString());
+    public void DrawGraph() {
+        ArrayList<PointOfInterest> a = new ArrayList<>();
+        for (PointOfInterest poiP : poiMap.values()) {
+            // check if there is already a connection drawn for this poi
+            if(!a.contains(poiP)) {
+                int numberTargets = poiP.getDestinationsOfConnections().size();
+                for (PointOfInterest target : poiP.getDestinationsOfConnections()) {
+                    int count = 1;
+                    for (Connection con : Objects.requireNonNull(poiP.getConnections())) {
+                        if (con.getDestination().equals(target)) {
+                            int newNumber = numberTargets-count+1;
+                            String newValue = poiP.getName() + "," + target.getName() + "," +
+                                     newNumber + "," + con.getTransportMode();
+                            Log.i("Startansicht", newValue);
+                            model.observers.firePropertyChange("DrawLine","",
+                                    newValue);
+                            // now you found the right connections
+                            count++;
+                        }
                     }
-                } else {
-                    //Log.i(tag, "Es gibt keine Verbindungen.");
                 }
+                a.add(poiP);
             }
         }
     }
-    /**
-     * @param root JsonNode
-     */
-    private void readInGraph(JsonNode root) {
-        POIGraph graph = new POIGraph();
-        // iterate over every point and line
-        for (JsonNode jn : root.get("features")) {
-            // read type
-            String featureType = jn.get("geometry").get("type").asText();
-            if (featureType.equals("Point")) {
-                //  read coordinates
-                BigDecimal lat = jn.get("geometry").get("coordinates").get(1).decimalValue();
-                BigDecimal lon = jn.get("geometry").get("coordinates").get(0).decimalValue();
-                // read names
-                String name = jn.get("properties").get("name").asText();
-                // add point to data structure
-                graph.addPointOfInterest(name, lat, lon);
-            } else if (featureType.equals("LineString")) {
-                String name1 = jn.get("properties").get("routePoints").get("p1").asText();
-                String name2 = jn.get("properties").get("routePoints").get("p2").asText();
-                JsonNode transportation;
-                transportation = jn.get("properties").get("typeId");
-                for (JsonNode vehicle : transportation) {
-                    // in both directions
-                    String shortVehicle = String.valueOf(vehicle).substring(1, String.valueOf(vehicle).length() - 1);
-                    graph.addConnection(name1, name2, shortVehicle);
-                    graph.addConnection(name2, name1, shortVehicle);
-                }
-            }
-        }
-    }
-    public PointOfInterest getStartingPoint() {
-        PointOfInterest poi_start = poiMap.get(startingPoint);
-        return(poi_start);
+    public void updateMap(String s) {
+        String name = poiMap.get(s).getName();
+        BigDecimal lat = poiMap.get(s).getLatitude();
+        BigDecimal ln =  poiMap.get(s).getLongitude();
+        model.observers.firePropertyChange("updateMap","which",name + "," + lat.toString() + "," + ln.toString());
     }
     public String setStartingPoint() {
         // g contains all POIs
@@ -121,5 +93,22 @@ public class POIGraph {
         // set random starting point
         return(g.get(r));
     }
+    public void getListElementOfPOIs() {
+        // g contains all POIs
+        ArrayList<String> g = new ArrayList<>(poiMap.keySet());
+        for(int i = 0; i<g.size(); i++) {
+            model.observers.firePropertyChange("getListElementOfPOIs", "",
+                    poiMap.get(g.get(i)));
+        }
+    }
+    public void getPoint(String s, String which) {
+        String name = poiMap.get(s).getName();
+        BigDecimal lat = poiMap.get(s).getLatitude();
+        BigDecimal ln =  poiMap.get(s).getLongitude();
+        Log.i("Startansicht", ln +"bevor");
+        model.observers.firePropertyChange("getPoint",which,name + "," + lat.toString() + "," + ln.toString());
+    }
+    public void setModel(Model model) {
+        this.model = model;
+    }
 }
-

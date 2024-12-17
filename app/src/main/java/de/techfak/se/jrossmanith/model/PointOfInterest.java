@@ -38,6 +38,7 @@ public class PointOfInterest {
 
     /**
      * returns the latitude of the POI
+     *
      * @return Latitude of the POI
      */
     public BigDecimal getLatitude() {
@@ -46,6 +47,7 @@ public class PointOfInterest {
 
     /**
      * returns the longitude of the POI
+     *
      * @return Longitude of the POI
      */
     public BigDecimal getLongitude() {

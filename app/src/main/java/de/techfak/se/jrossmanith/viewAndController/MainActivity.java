@@ -30,7 +30,6 @@ import de.techfak.se.jrossmanith.model.Model;
  */
 public class MainActivity extends AppCompatActivity implements PropertyChangeListener {
     private static final String tag = "MainActivity";
-    //private GameApplication gameApplication;
     private final Model model = new Model();
 
     @Override
