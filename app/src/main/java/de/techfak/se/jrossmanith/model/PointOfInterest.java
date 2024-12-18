@@ -72,11 +72,11 @@ public class PointOfInterest {
      * @return all destinations of one POI
      */
     public List<PointOfInterest> getDestinationsOfConnections() {
-        ArrayList<PointOfInterest> l = new ArrayList<>();
+        ArrayList<PointOfInterest> list = new ArrayList<>();
         for (Connection connection : connections) {
-            l.add(connection.getDestination());
+            list.add(connection.getDestination());
         }
-        return l;
+        return list;
     }
     /**
      * returns a concatenated string with details to the POI

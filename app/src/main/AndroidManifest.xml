@@ -18,7 +18,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.GSE">
         <activity
-            android:name=".viewAndController.MainActivity"
+            android:name=".view_and_controller.MainActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -28,7 +28,7 @@
         </activity>
 
         <activity
-            android:name=".viewAndController.Startansicht"
+            android:name=".view_and_controller.Startansicht"
             android:exported="true"
             tools:ignore="Instantiatable">
             <intent-filter>

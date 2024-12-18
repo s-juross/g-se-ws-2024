@@ -1,4 +1,4 @@
-package de.techfak.se.jrossmanith.viewAndController;
+package de.techfak.se.jrossmanith.view_and_controller;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -34,7 +34,6 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -49,28 +48,26 @@ import de.techfak.se.jrossmanith.model.PointOfInterest;
  * The class Startansicht manages the game activity.
  */
 public class Startansicht extends AppCompatActivity implements PropertyChangeListener {
+    List<GeoPoint> geoPoints = new ArrayList<>();
+    // this is the random starting point
+    PointOfInterest poiStart;
+    Spinner spinnerCon;
+    private PointOfInterest poiTBD;
+    private PointOfInterest targetTBD;
+    private final Model model = new Model();
     private final String tag = "Startansicht";
     private MapView map = null;
-    public List<GeoPoint> geoPoints = new ArrayList<>();
     private Marker marker;
     private Marker markerMX;
-    // this is the random starting point
-    private String s;
-    public PointOfInterest poi_start;// = new PointOfInterest(null,null,null);
-    private PointOfInterest poiTBD;// = new PointOfInterest(null, null, null);
-    private PointOfInterest targetTBD;
-    public Spinner spinner_con;// = findViewById(R.id.connection_start);
-
-    private final Model model = new Model();
-
     /**
      * @param savedInstanceState If the activity is being re-initialized after
      *                           previously being shut down then this Bundle contains the data it most
-     *                           recently supplied in {@link #onSaveInstanceState}.  <b><i>Note: Otherwise it is null.</i></b>
+     *                           recently supplied in {@link #onSaveInstanceState}.
+     *                           <b><i>Note: Otherwise it is null.</i></b>
      */
     @SuppressLint({"SetTextI18n", "MissingInflatedId"})
     @Override
-    protected void onCreate (Bundle savedInstanceState) {
+    protected void onCreate ( Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.startansicht);
         model.addObservers(this);
@@ -95,7 +92,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         // display all connections visibly
         model.setRandomStart();
         // display all connections visibly
-        model.graph.DrawGraph();
+        model.graph.drawGraph();
         // hier Anzahl Tickets anzeigen
         model.setTickets();
         // set icon
@@ -150,17 +147,17 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         model.takeTurn();
         Log.i(tag, "endMove abgeschlossen!");
     }
-    public void NormalTurn() {
+    public void normalTurn() {
         // get selected element
-        String chosen = spinner_con.getSelectedItem().toString();
-        String t = chosen.split(": | ->")[1];
+        String chosen = spinnerCon.getSelectedItem().toString();
+        String tr = chosen.split(": | ->")[1];
         // determine the type of the ticket. MX gets the ticket of the detectives.
         // AND reduce the ticket amount of the chosen transportation by 1
-        model.determineType(t);
+        model.determineType(tr);
         // this is the target position
         chosen = chosen.split("-> ")[1];
         model.setChosen(chosen);
-        Log.i(tag, "Ticket type chosen by the detective: " + t);
+        Log.i(tag, "Ticket type chosen by the detective: " + tr);
         // hier Anzahl Tickets anzeigen
         model.setTickets();
         // overwrite starting point
@@ -177,11 +174,11 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
             // check if game ends
             model.gameEndsCheck();
         }
-        Log.i(tag, "NormalTurn abgeschlossen!");
+        Log.i(tag, "normalTurn abgeschlossen!");
     }
     public void gameEnds(String winner) {
         // display position of MX visibly
-        ShowMX();
+        showMX();
         // display who has won
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setTitle(winner + " has won the game.")
@@ -226,40 +223,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
         map.getOverlays().add(marker);
     }
-
-    /**
-     * Alle Verbindungen zwischen den Points of Interest werden visuell auf der Kartendarstellung
-     * angezeigt.
-     */
-    /*public void DrawLine(String poi, String target, String counter, String transportMode) {
-        Log.i(tag, "poiTBD " + poi);
-        model.graph.getPoint(poi,"poi");
-        model.graph.getPoint(target,"target");
-
-        GeoPoint geoPoint1 = new GeoPoint(poiTBD.getLatitude().doubleValue(),
-                poiTBD.getLongitude().doubleValue());
-        GeoPoint geoPoint2 = new GeoPoint(targetTBD.getLatitude().doubleValue(),
-                targetTBD.getLongitude().doubleValue());
-        List<GeoPoint> gp = new ArrayList<>();
-        gp.add(geoPoint1);
-        gp.add(geoPoint2);
-        Polyline line = new Polyline();
-        line.setPoints(gp);
-        Paint paint = line.getOutlinePaint();
-        float width = (float) 2 * Integer.parseInt(counter);
-        paint.setStrokeWidth(width);
-        switch (transportMode) {
-            case "escooter" -> paint.setColor(Color.RED);
-            case "tram" -> paint.setColor(Color.GREEN);
-            case "bus" -> paint.setColor(Color.BLUE);
-        }
-        // add line to map
-        map.getOverlays().add(line);
-        gp.remove(0);
-        gp.remove(0);
-    }
-*/
-    public void ShowMX() {
+    public void showMX() {
         model.getMXPosition();
     }
 
@@ -277,14 +241,12 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                     counterTextView.setText(String.valueOf(newValue));
                     // display MX in specific rounds
                     if (newValue == 3 || newValue == 8 || newValue == 13 || newValue == 18) {
-                        Log.i(tag, "er geht hier rein.");
-                        //ShowMX();
                         model.getMXPosition();
-                    }
-                    else if (newValue == 4 || newValue == 9 || newValue == 14 || newValue == 19) {
+                    } else if (newValue == 4 || newValue == 9 || newValue == 14 || newValue == 19) {
                         map.getOverlays().remove(markerMX);
                     }
                 }
+                break;
             case "MapCorrupt":
                 if ("MapCorrupt".equals(evt.getPropertyName())) {
                     Log.e(tag, "CorruptedMapException");
@@ -294,27 +256,31 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                     AlertDialog alert = builder.create();
                     alert.show();
                 }
+                break;
             case "getDetectiveBusTickets":
                 if ("getDetectiveBusTickets".equals(evt.getPropertyName())) {
                     TextView busTicket = findViewById(R.id.busTicket);
                     busTicket.setText(evt.getNewValue().toString());
                 }
+                break;
             case "getDetectiveScooterTickets":
                 if ("getDetectiveScooterTickets".equals(evt.getPropertyName())) {
                     TextView scooterTicket = findViewById(R.id.scooterTicket);
                     scooterTicket.setText(evt.getNewValue().toString());
                 }
+                break;
             case "getDetectiveTramTickets":
                 if ("getDetectiveTramTickets".equals(evt.getPropertyName())) {
                     TextView tramTicket = findViewById(R.id.tramTicket);
                     tramTicket.setText(evt.getNewValue().toString());
                 }
+                break;
             case "RandomStart":
                 if ("RandomStart".equals(evt.getPropertyName())) {
                     // set starting point
                     TextView start = findViewById(R.id.startingpoint);
-                    String r = (String) evt.getNewValue();
-                    String[] re = r.split(",");
+                    String rnew = (String) evt.getNewValue();
+                    String[] re = rnew.split(",");
                     start.setText(re[0]);
                     // display all available POIs
                     double lat = new Double(re[1]);
@@ -324,32 +290,28 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                     geoPoints.add(new GeoPoint(lat, ln));
                     // center and zoom to selected point
                     IMapController mapController = map.getController();
-                    IMapController finalMapController1 = mapController;
                     map.post(() -> {
                         map.zoomToBoundingBox(BoundingBox.fromGeoPointsSafe(geoPoints), false);
-                        finalMapController1.setCenter(geoPoints.get(1));
+                        mapController.setCenter(geoPoints.get(1));
                     });
                     // set marker for the start position
                     marker = new Marker(map);
                     marker.setPosition(geoPoints.get(1));
                     marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
                     map.getOverlays().add(marker);
-
-                    String u = evt.getNewValue().toString();
-                    String[] v = u.split(",");
-                    BigDecimal bigg1 = new BigDecimal(v[1]);
-                    BigDecimal bigg2 = new BigDecimal(v[2]);
-                    poi_start = model.graph.poiMap.get(model.graph.startingPoint);
+                    String str = evt.getNewValue().toString();
+                    String[] vr = str.split(",");
+                    poiStart = model.graph.poiMap.get(model.graph.startingPoint);
                     // set icon
                     marker.setIcon(ResourcesCompat.getDrawable(getResources(),
                             org.osmdroid.library.R.drawable.person, null));
                     // set new connections
-                    List<Connection> con_start = poi_start.getConnections();
-                    spinner_con = findViewById(R.id.connection_start);
+                    List<Connection> con_start = poiStart.getConnections();
+                    spinnerCon = findViewById(R.id.connection_start);
                     ArrayAdapter adapter = new ArrayAdapter(this,
                             androidx.appcompat.R.layout.support_simple_spinner_dropdown_item, con_start.toArray());
-                    spinner_con.setAdapter(adapter);
-                    spinner_con.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                    spinnerCon.setAdapter(adapter);
+                    spinnerCon.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
                         @Override
                         public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                             // a new element was chosen.
@@ -358,27 +320,30 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                         }
                     });
                 }
+                break;
             case "NoFreePosition":
                 if ("NoFreePosition".equals(evt.getPropertyName())) {
                     AlertDialog.Builder builder = new AlertDialog.Builder(this);
                     Intent intent = new Intent(this, MainActivity.class);
-                    Intent finalIntent = intent;
-                    builder.setTitle("Alle Standorte auf der Karte sind durch Detectives belegt" +
-                                    "und damit ist kein freier Startpunkt mehr für M. X verfügbar.")
-                            .setPositiveButton("Okay", ((dialog, id) -> startActivity(finalIntent)));
+                    builder.setTitle("Alle Standorte auf der Karte sind durch Detectives belegt"
+                                    + "und damit ist kein freier Startpunkt mehr für M. X verfügbar.")
+                            .setPositiveButton("Okay", ((dialog, id) -> startActivity(intent)));
                     AlertDialog alert = builder.create();
                     alert.show();
                 }
+                break;
             case "MXWins":
                 if ("MXWins".equals(evt.getPropertyName())) {
                     // game ends...
                     gameEnds("MX");
                 }
+                break;
             case "DetWins":
                 if ("DetWins".equals(evt.getPropertyName())) {
                     // game ends...
                     gameEnds("The detective");
                 }
+                break;
             case "ZeroTicketException":
                 if ("ZeroTicketException".equals(evt.getPropertyName())) {
                     Log.e(tag, "ZeroTicketException");
@@ -389,7 +354,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                     AlertDialog alert = builder.create();
                     alert.show();
                 }
-
+                break;
             case "isNegative":
                 if ("isNegative".equals(evt.getPropertyName())) {
                     // later noch dialog window create.
@@ -397,13 +362,15 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                     gameEnds("MX");
                     onBackPressed();
                 }
-            case "NormalTurn":
-                if ("NormalTurn".equals(evt.getPropertyName())) {
+                break;
+            case "normalTurn":
+                if ("normalTurn".equals(evt.getPropertyName())) {
                     Log.i(tag, "Scooter MX " + model.mxPlayer.getScooterTickets());
                     Log.i(tag, "Tram MX " + model.mxPlayer.getTramTickets());
                     Log.i(tag, "Bus MX " + model.mxPlayer.getBusTickets());
-                    NormalTurn();
+                    normalTurn();
                 }
+                break;
             case "NoTicketAvailable":
                 if ("NoTicketAvailable".equals(evt.getPropertyName())) {
                     AlertDialog.Builder builder = new AlertDialog.Builder(this);
@@ -413,14 +380,13 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                     AlertDialog alert = builder.create();
                     alert.show();
                 }
+                break;
             case "getMXPosition":
                 if ("getMXPosition".equals(evt.getPropertyName())) {
                     Log.i(tag, "getMXPosition PropertyChangeEvent von: " + evt.getPropertyName());
-                    String u = (String) evt.getNewValue();
-                    String[] v = u.split(",");
-                    BigDecimal bigg1 = new BigDecimal(v[1]);
-                    BigDecimal bigg2 = new BigDecimal(v[2]);
-                    PointOfInterest poi = model.graph.poiMap.get(v[0]);
+                    String str = (String) evt.getNewValue();
+                    String[] vr = str.split(",");
+                    PointOfInterest poi = model.graph.poiMap.get(vr[0]);
                     double lat = Objects.requireNonNull(poi).getLatitude().doubleValue();
                     double lon = poi.getLongitude().doubleValue();
                     // set marker for the start position
@@ -432,6 +398,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                             org.osmdroid.library.R.drawable.person, null));
                     map.getOverlays().add(markerMX);
                 }
+                break;
             case "DrawPoint":
                 if ("DrawPoint".equals(evt.getPropertyName())) {
                     PointOfInterest poi = model.graph.poiMap.get(evt.getNewValue());
@@ -439,26 +406,27 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                     double lo = poi.getLongitude().doubleValue();
                     GeoPoint geoP = new GeoPoint(la, lo);
                     // set marker for the start position
-                    Marker m = new Marker(map);
-                    m.setPosition(geoP);
-                    m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
-                    m.setTitle(poi.getName());
-                    map.getOverlays().add(m);
+                    Marker ma = new Marker(map);
+                    ma.setPosition(geoP);
+                    ma.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+                    ma.setTitle(poi.getName());
+                    map.getOverlays().add(ma);
                 }
-                    case "DrawLine":
+                break;
+            case "DrawLine":
                 if ("DrawLine".equals(evt.getPropertyName())) {
                     //Log.i(tag, "DrawLine PropertyChangeEvent von: " + evt.getPropertyName());
-                    String h = evt.getNewValue().toString();
-                    String[] hSplit = h.split(";");
+                    String helper = evt.getNewValue().toString();
+                    String[] hSplit = helper.split(";");
                     poiTBD = model.graph.poiMap.get(hSplit[0]);
                     targetTBD = model.graph.poiMap.get(hSplit[1]);
-                    GeoPoint geoPoint1 = new GeoPoint(poiTBD.getLatitude().doubleValue(),
+                    GeoPoint geoPointOne = new GeoPoint(poiTBD.getLatitude().doubleValue(),
                             poiTBD.getLongitude().doubleValue());
-                    GeoPoint geoPoint2 = new GeoPoint(targetTBD.getLatitude().doubleValue(),
+                    GeoPoint geoPointTwo = new GeoPoint(targetTBD.getLatitude().doubleValue(),
                             targetTBD.getLongitude().doubleValue());
                     List<GeoPoint> gp = new ArrayList<>();
-                    gp.add(geoPoint1);
-                    gp.add(geoPoint2);
+                    gp.add(geoPointOne);
+                    gp.add(geoPointTwo);
                     Polyline line = new Polyline();
                     line.setPoints(gp);
                     Paint paint = line.getOutlinePaint();
@@ -468,27 +436,32 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                         case "escooter" -> paint.setColor(Color.RED);
                         case "tram" -> paint.setColor(Color.GREEN);
                         case "bus" -> paint.setColor(Color.BLUE);
+                        default ->
+                                throw new IllegalStateException("Unexpected value: " + hSplit[3]);
                     }
                     // add line to map
                     map.getOverlays().add(line);
                     gp.remove(0);
                     gp.remove(0);
                 }
+                break;
             case "getPoint":
                 if ("getPoint".equals(evt.getPropertyName())) {
                     String st = evt.getOldValue().toString();
                     String uv = (String) evt.getNewValue();
-                    String[] w = uv.split(",");
+                    String[] wr = uv.split(",");
                     if (st.equals("target")) {
-                        targetTBD = model.graph.poiMap.get(w[0]);
+                        targetTBD = model.graph.poiMap.get(wr[0]);
                     } else if (st.equals("poi")) {
-                        poiTBD = model.graph.poiMap.get(w[0]);
+                        poiTBD = model.graph.poiMap.get(wr[0]);
                     }
                 }
-                case "getStartingPoint":
+                break;
+            case "getStartingPoint":
                     if ("getStartingPoint".equals(evt.getPropertyName())) {
-                        poi_start = model.graph.poiMap.get(model.graph.startingPoint);
+                        poiStart = model.graph.poiMap.get(model.graph.startingPoint);
                     }
+                break;
             case "JSONParseException":
                 if ("JSONParseException".equals(evt.getPropertyName())) {
                     AlertDialog.Builder builder = new AlertDialog.Builder(this);
@@ -498,19 +471,20 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                     AlertDialog alert = builder.create();
                     alert.show();
                     }
+                break;
             case "updateMap":
                 if ("updateMap".equals(evt.getPropertyName())) {
-                    String u = (String) evt.getNewValue();
-                    String[] v = u.split(",");
-                    PointOfInterest poi_chosen = model.graph.poiMap.get(v[0]);
-                    //Log.i(tag, "name poi chosen " + poi_chosen.getName());
+                    String str = (String) evt.getNewValue();
+                    String[] vr = str.split(",");
+                    PointOfInterest poiChosen = model.graph.poiMap.get(vr[0]);
+                    //Log.i(tag, "name poi chosen " + poiChosen.getName());
                     // update map
-                    GeoPoint gp1 = new GeoPoint(poi_chosen.getLatitude().doubleValue(),
-                            poi_chosen.getLongitude().doubleValue());
+                    GeoPoint gpOne = new GeoPoint(poiChosen.getLatitude().doubleValue(),
+                            poiChosen.getLongitude().doubleValue());
                     // remove old point
                     geoPoints.remove(0);
                     // add new point
-                    geoPoints.add(gp1);
+                    geoPoints.add(gpOne);
                     // center to selected point
                     IMapController finalMapController = map.getController();
                     map.post(() -> finalMapController.setCenter(geoPoints.get(1)));
@@ -519,31 +493,33 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                     marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
                     map.getOverlays().add(marker);
                     // get the next chosen point
-                    List<Connection> con_start = poi_chosen.getConnections();
-                    spinner_con = findViewById(R.id.connection_start);
+                    List<Connection> conStart = poiChosen.getConnections();
+                    spinnerCon = findViewById(R.id.connection_start);
                     ArrayAdapter adapter = new ArrayAdapter(this,
                             androidx.appcompat.R.layout.support_simple_spinner_dropdown_item,
-                            con_start.toArray());
-                    spinner_con.setAdapter(adapter);
-                    spinner_con.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                            conStart.toArray());
+                    spinnerCon.setAdapter(adapter);
+                    spinnerCon.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
                         @Override
                         public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                         }
-
                         public void onNothingSelected(AdapterView<?> parent) {
                         }
                     });
                 }
+                break;
             case "MXTransport":
-                if("MXTransport".equals(evt.getPropertyName())) {
-                    Log.i(tag, "MX verwendete " + evt.getNewValue() +".");
+                if ("MXTransport".equals(evt.getPropertyName())) {
+                    Log.i(tag, "MX verwendete " + evt.getNewValue() + ".");
                 }
+                break;
             case "MXPosition":
-                if("MXPosition".equals(evt.getPropertyName())) {
-                    Log.i(tag, "MX befindet sich in " + evt.getNewValue() +".");
+                if ("MXPosition".equals(evt.getPropertyName())) {
+                    Log.i(tag, "MX befindet sich in " + evt.getNewValue() + ".");
                 }
+                break;
             case "InvalidConnectionException":
-                if("InvalidConnectionException".equals(evt.getPropertyName())) {
+                if ("InvalidConnectionException".equals(evt.getPropertyName())) {
                     AlertDialog.Builder builder = new AlertDialog.Builder(this);
                     builder.setTitle("Invalide Verbindung ausgewählt.")
                             .setPositiveButton("Okay", ((dialog, id) -> {
@@ -551,6 +527,9 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                     AlertDialog alert = builder.create();
                     alert.show();
                 }
+                break;
+            default:
+                throw new IllegalStateException("Unexpected value: " + evt.getPropertyName());
         }
     }
 }

@@ -2,14 +2,11 @@ package de.techfak.se.jrossmanith.model;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
-import java.beans.PropertyChangeSupport;
-
 public class Ticket {
     Model model;
-    private final PropertyChangeSupport observers = new PropertyChangeSupport(this);
-    int busTickets=0;
-    int scooterTickets=0;
-    int tramTickets=0;
+    int busTickets = 0;
+    int scooterTickets = 0;
+    int tramTickets = 0;
     JsonNode root;
     String wer;
     public Ticket (JsonNode root, String wer) {
@@ -17,10 +14,10 @@ public class Ticket {
         this.wer = wer;
     }
     public int getBusTickets() {
-        return busTickets;
+         return busTickets;
     }
     public int getScooterTickets() {
-        return scooterTickets;
+         return scooterTickets;
     }
     public int getTramTickets() {
         return tramTickets;
@@ -34,43 +31,35 @@ public class Ticket {
     public void setTramTickets(int tramTickets) {
         this.tramTickets = tramTickets;
     }
-    public void readInBusTickets() {
+    public void readInAllTickets() {
         JsonNode jn = root.get("metadata");
         // read type
-        String featureType = jn.get("types").get("bus").get(wer).toString();
-        featureType = featureType.substring(1, featureType.length() - 1);
-        busTickets = Integer.parseInt((featureType));
-    }
-    public void readInScooterTickets() {
-        JsonNode jn = root.get("metadata");
+        String featureTypeBus = jn.get("types").get("bus").get(wer).toString();
+        featureTypeBus = featureTypeBus.substring(1, featureTypeBus.length() - 1);
+        busTickets = Integer.parseInt((featureTypeBus));
         // read type
-        String featureType = jn.get("types").get("escooter").get(wer).toString();
-        featureType = featureType.substring(1, featureType.length() - 1);
-        scooterTickets = Integer.parseInt((featureType));
-    }
-    public void readInTramTickets() {
-        JsonNode jn = root.get("metadata");
+        String featureTypeSc = jn.get("types").get("escooter").get(wer).toString();
+        featureTypeSc = featureTypeSc.substring(1, featureTypeSc.length() - 1);
+        scooterTickets = Integer.parseInt((featureTypeSc));
         // read type
         String featureType = jn.get("types").get("tram").get(wer).toString();
         featureType = featureType.substring(1, featureType.length() - 1);
-        tramTickets = Integer.parseInt((featureType));
-    }
-    public void readInAllTickets() {
-        readInBusTickets();
-        readInScooterTickets();
-        readInTramTickets();
-    }
-    public boolean IsPositive() {
+        tramTickets = Integer.parseInt((featureType));    }
+    public boolean isPositive() {
         if (busTickets >= 0 && scooterTickets >= 0 && tramTickets >= 0) {
-            return(true);
-        } else return(false);
+            return (true);
+        } else {
+            return (false);
+        }
     }
     public void reduceTickets(String trans) {
         if (trans.equals("Bus")) {
-            setBusTickets(busTickets-1);
+            setBusTickets(busTickets - 1);
         } else if (trans.equals("eScooter")) {
-            setScooterTickets(scooterTickets-1);
-        } else setTramTickets(tramTickets-1);
+            setScooterTickets(scooterTickets - 1);
+        } else {
+            setTramTickets(tramTickets - 1);
+        }
     }
     public void setModel(Model model) {
         this.model = model;

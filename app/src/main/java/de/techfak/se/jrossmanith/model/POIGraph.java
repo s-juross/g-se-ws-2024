@@ -13,9 +13,10 @@ import java.util.Random;
  * Klasse für den Graphen, der die POIs und deren Verbindungen speichert
  */
 public class POIGraph {
-    Model model;
     public String startingPoint;
     public Map<String, PointOfInterest> poiMap;
+    Model model;
+    String komma = ",";
     public POIGraph() {
         poiMap = new HashMap<>();
     }
@@ -50,58 +51,59 @@ public class POIGraph {
             fromPOI.addConnection(connection);
         }
     }
-    public void DrawGraph() {
-        ArrayList<PointOfInterest> a = new ArrayList<>();
+    public void drawGraph() {
+        String helper = ";";
+        ArrayList<PointOfInterest> array = new ArrayList<>();
         for (PointOfInterest poiP : poiMap.values()) {
-            // check if there is already a connection drawn for this poi
-            if(!a.contains(poiP)) {
+            // check if there is already array connection drawn for this poi
+            if (!array.contains(poiP)) {
                 int numberTargets = poiP.getDestinationsOfConnections().size();
                 for (PointOfInterest target : poiP.getDestinationsOfConnections()) {
                     int count = 1;
                     for (Connection con : Objects.requireNonNull(poiP.getConnections())) {
                         if (con.getDestination().equals(target)) {
-                            int newNumber = numberTargets-count+1;
-                            String newValue = poiP.getName() + ";" + target.getName() + ";" +
-                                     newNumber + ";" + con.getTransportMode();
-                            //Log.i("Startansicht", "klappt das "+ newValue);
-                            model.observers.firePropertyChange("DrawLine","",
+                            int newNumber = numberTargets - count + 1;
+                            String newValue = poiP.getName() + helper + target.getName() + helper
+                            + newNumber + helper + con.getTransportMode();
+                            model.observers.firePropertyChange("DrawLine", "",
                                     newValue);
                             // now you found the right connections
                             count++;
                         }
                     }
                 }
-                a.add(poiP);
+                array.add(poiP);
             }
         }
-        for (PointOfInterest poi : a) {
+        for (PointOfInterest poi : array) {
             // Draw the poi on the map
-            model.observers.firePropertyChange("DrawPoint", "",poi.getName());
+            model.observers.firePropertyChange("DrawPoint", "", poi.getName());
         }
     }
-    public void updateMap(String s) {
-        String name = poiMap.get(s).getName();
-        BigDecimal lat = poiMap.get(s).getLatitude();
-        BigDecimal ln =  poiMap.get(s).getLongitude();
-        model.observers.firePropertyChange("updateMap","which",name + "," + lat.toString() + "," + ln.toString());
+    public void updateMap(String str) {
+        String name = poiMap.get(str).getName();
+        BigDecimal lat = poiMap.get(str).getLatitude();
+        BigDecimal ln =  poiMap.get(str).getLongitude();
+        model.observers.firePropertyChange("updateMap", "which", name
+                + komma + lat.toString() + komma + ln.toString());
     }
     public void setStartingPoint() {
-        // g contains all POIs
-        ArrayList<String> g = new ArrayList<>(poiMap.keySet());
+        // array contains all POIs
+        ArrayList<String> array = new ArrayList<>(poiMap.keySet());
         // create random object
         Random random = new Random();
-        int r = random.nextInt(g.size());
-        this.startingPoint = g.get(r);
+        int rand = random.nextInt(array.size());
+        this.startingPoint = array.get(rand);
         // set random starting point
     }
     public String getStartingPoint() {
-        return(startingPoint);
+        return (startingPoint);
     }
-    public void getPoint(String s, String which) {
-        String name = poiMap.get(s).getName();
-        BigDecimal lat = poiMap.get(s).getLatitude();
-        BigDecimal ln =  poiMap.get(s).getLongitude();
-        model.observers.firePropertyChange("getPoint",which,name + "," + lat.toString() + "," + ln.toString());
+    public void getPoint(String str, String which) {
+        String name = poiMap.get(str).getName();
+        BigDecimal lat = poiMap.get(str).getLatitude();
+        BigDecimal ln =  poiMap.get(str).getLongitude();
+        model.observers.firePropertyChange("getPoint", which, name + "," + lat.toString() + "," + ln.toString());
     }
     public void setModel(Model model) {
         this.model = model;

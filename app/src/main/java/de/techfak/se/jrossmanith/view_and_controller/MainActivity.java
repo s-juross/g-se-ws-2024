@@ -1,11 +1,11 @@
-package de.techfak.se.jrossmanith.viewAndController;
+package de.techfak.se.jrossmanith.view_and_controller;
 
-import androidx.appcompat.app.AppCompatActivity; // basic class for activities in Android-Apps
+import androidx.appcompat.app.AppCompatActivity;
 
 import android.annotation.SuppressLint;
 import android.content.Intent;
-import android.os.Bundle; // Bundle ist specific data structure, which saves key-values pairs.
-import android.util.Log; // for Log messages
+import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
@@ -28,7 +28,7 @@ import de.techfak.se.jrossmanith.model.Model;
  * This is the MainActivity that is executed when the app is started.
  */
 public class MainActivity extends AppCompatActivity implements PropertyChangeListener {
-    private static final String tag = "MainActivity";
+    private static final String Tag = "MainActivity";
     private final Model model = new Model();
 
     @Override
@@ -37,23 +37,23 @@ public class MainActivity extends AppCompatActivity implements PropertyChangeLis
         setContentView(R.layout.activity_main);
         model.addObservers(this);
 
-        List<String> l = getFolder("maps");
-        ArrayList<String> l_geo = new ArrayList<>();
-        String s = "Karte";
-        l_geo.add(s);
+        List<String> list = getFolder("maps");
+        ArrayList<String> lGeo = new ArrayList<>();
+        String str = "Karte";
+        lGeo.add(str);
         Spinner spinner = findViewById(R.id.spinner_map);
 
-        if (!l.isEmpty()) {
-            Log.v(tag, "All geojson files in the directory maps:");
-            for (int i = 0; i < l.size() ; i++) {
-                if (model.isGeojson(l.get(i))) {
-                    l_geo.add(l.get(i));
-                    Log.v(tag, "Folder " + (i+1) + ": " + l.get(i));
+        if (!list.isEmpty()) {
+            Log.v(Tag, "All geojson files in the directory maps:");
+            for (int i = 0; i < list.size() ; i++) {
+                if (model.isGeojson(list.get(i))) {
+                    lGeo.add(list.get(i));
+                    Log.v(Tag, "Folder " + (i+1) + ": " + list.get(i));
                 }
             }
             ArrayAdapter adapter = new ArrayAdapter(
                 this,
-                androidx.appcompat.R.layout.support_simple_spinner_dropdown_item, l_geo.toArray());
+                androidx.appcompat.R.layout.support_simple_spinner_dropdown_item, lGeo.toArray());
             spinner.setAdapter(adapter);
             spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
                 @Override
@@ -64,9 +64,8 @@ public class MainActivity extends AppCompatActivity implements PropertyChangeLis
                 public void onNothingSelected(AdapterView<?> parent) {
                 }
             });
-        }
-        else {
-            Log.v(tag, "The directory maps is empty.");
+        } else {
+            Log.v(Tag, "The directory maps is empty.");
         }
     }
 
@@ -119,12 +118,11 @@ public class MainActivity extends AppCompatActivity implements PropertyChangeLis
     public void goToAnotherActivity(View view) {
         Spinner spinner = findViewById(R.id.spinner_map);
         String selectedItem =  spinner.getSelectedItem().toString();
-        Log.i(tag, "selected in goToAnotheractivity: " + selectedItem);
+        Log.i(Tag, "selected in goToAnotheractivity: " + selectedItem);
             if (!model.isGeojson(selectedItem)) {
-                Log.e(tag, "NoMapSelectedException");
+                Log.e(Tag, "NoMapSelected");
                 model.checkNoMap();
-            }
-            else {
+            } else {
                 Intent intent = new Intent(this, Startansicht.class);
                 intent.putExtra("Json", selectedItem);
                 startActivity(intent);
@@ -145,11 +143,15 @@ public class MainActivity extends AppCompatActivity implements PropertyChangeLis
         switch(propName) {
             case "IsGeojson" :
                 boolean isGeoJson = (boolean) propertyChangeEvent.getNewValue();
+                break;
             case "NoMapSelectedException":
-                Log.e(tag, "Es ist keine Karte ausgewählt worden." +
+                Log.e(Tag, "Es ist keine Karte ausgewählt worden." +
                         "Bitte wähle eine Karte aus!");
                 TextView error = findViewById(R.id.error_message);
                 error.setText("Es ist keine Karte ausgewählt worden. Bitte wähle eine Karte aus!");
+                break;
+            default:
+                throw new IllegalStateException("Unexpected value: " + propName);
         }
     }
 
