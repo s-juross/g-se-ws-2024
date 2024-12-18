@@ -1,12 +1,5 @@
 package de.techfak.se.jrossmanith.model;
 
-import org.osmdroid.util.GeoPoint;
-import org.osmdroid.views.overlay.Polyline;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-
 /**
  * Class connection is used for administering connections.
  */

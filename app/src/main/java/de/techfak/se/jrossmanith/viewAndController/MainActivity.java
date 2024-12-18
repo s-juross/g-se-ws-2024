@@ -21,7 +21,6 @@ import java.util.Arrays;
 import java.util.List;
 
 import de.techfak.se.jrossmanith.R;
-import de.techfak.se.jrossmanith.model.NoMapSelectedException;
 import de.techfak.se.jrossmanith.model.Model;
 
 
@@ -121,24 +120,15 @@ public class MainActivity extends AppCompatActivity implements PropertyChangeLis
         Spinner spinner = findViewById(R.id.spinner_map);
         String selectedItem =  spinner.getSelectedItem().toString();
         Log.i(tag, "selected in goToAnotheractivity: " + selectedItem);
-        try {
             if (!model.isGeojson(selectedItem)) {
                 Log.e(tag, "NoMapSelectedException");
-                throw new NoMapSelectedException("Es ist keine Karte ausgewählt worden. " +
-                        "Bitte wähle eine Karte aus!");
+                model.checkNoMap();
             }
             else {
                 Intent intent = new Intent(this, Startansicht.class);
                 intent.putExtra("Json", selectedItem);
                 startActivity(intent);
             }
-        } catch (NoMapSelectedException n) {
-            Log.e(tag, "Es ist keine Karte ausgewählt worden." +
-                    "Bitte wähle eine Karte aus!");
-            TextView error = findViewById(R.id.error_message);
-            error.setText("Es ist keine Karte ausgewählt worden. Bitte wähle eine Karte aus!");
-        }
-
     }
 
     /**
@@ -155,6 +145,11 @@ public class MainActivity extends AppCompatActivity implements PropertyChangeLis
         switch(propName) {
             case "IsGeojson" :
                 boolean isGeoJson = (boolean) propertyChangeEvent.getNewValue();
+            case "NoMapSelectedException":
+                Log.e(tag, "Es ist keine Karte ausgewählt worden." +
+                        "Bitte wähle eine Karte aus!");
+                TextView error = findViewById(R.id.error_message);
+                error.setText("Es ist keine Karte ausgewählt worden. Bitte wähle eine Karte aus!");
         }
     }
 

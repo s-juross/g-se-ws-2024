@@ -1,17 +1,19 @@
 package de.techfak.se.jrossmanith.model;
 
-import android.util.Log;
-
 import com.fasterxml.jackson.databind.JsonNode;
 
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.math.BigDecimal;
+import java.util.Objects;
 
 import de.techfak.gse24.botlib.MX;
 import de.techfak.gse24.botlib.PlayerFactory;
+import de.techfak.gse24.botlib.TicketType;
+import de.techfak.gse24.botlib.Turn;
 import de.techfak.gse24.botlib.exceptions.JSONParseException;
 import de.techfak.gse24.botlib.exceptions.NoFreePositionException;
+import de.techfak.gse24.botlib.exceptions.NoTicketAvailableException;
 
 public class Model {
     public PropertyChangeSupport observers = new PropertyChangeSupport(this);
@@ -36,22 +38,6 @@ public class Model {
         String type = filename.substring(index + 1);
         observers.firePropertyChange("isGeojson", false, type.equals("geojson"));
         return type.equals("geojson");
-    }
-    public void checkForCorruptMap(String jsonContent) {
-        root.checkForCorruptMap(jsonContent);
-    }
-    public void readInAllTickets() {
-        setTickets();
-        // read in tickets for detective
-        ticketDetective.readInAllTickets();
-        observers.firePropertyChange("getMXBusTickets",
-                this.ticketMX.getBusTickets(), ticketMX.getBusTickets());
-        observers.firePropertyChange("getMXScooterTickets",
-                this.ticketMX.getScooterTickets(), ticketMX.getScooterTickets());
-        observers.firePropertyChange("getMXTramTickets",
-                this.ticketMX.getTramTickets(), ticketMX.getTramTickets());
-        // read in tickets for MX
-        ticketMX.readInAllTickets();
     }
     public void readInGraph(JsonNode root) {
         // iterate over every point and line
@@ -80,62 +66,190 @@ public class Model {
             }
         }
     }
-    public void setStartingPoint() {
+    public void setRandomStart() {
         PointOfInterest p = graph.poiMap.get(graph.startingPoint);
-        observers.firePropertyChange("RandomStart", "noStart",
+        observers.firePropertyChange("RandomStart", "",
                 p.getName() + ","+p.getLatitude()+","+p.getLongitude());
     }
     public void setTickets() {
         observers.firePropertyChange("getDetectiveBusTickets",
-                this.ticketDetective.getBusTickets(), ticketDetective.getBusTickets());
+                "", ticketDetective.getBusTickets());
         observers.firePropertyChange("getDetectiveScooterTickets",
-                this.ticketDetective.getScooterTickets(), ticketDetective.getScooterTickets());
+                "", ticketDetective.getScooterTickets());
         observers.firePropertyChange("getDetectiveTramTickets",
-                this.ticketDetective.getTramTickets(), ticketDetective.getTramTickets());
+                "", ticketDetective.getTramTickets());
     }
     public void createBot(String jsonContent) {
         // create the bot aka the player
         try {
-            GamePlayer player = new GamePlayer(graph.setStartingPoint());
+            GamePlayer player = new GamePlayer(graph.getStartingPoint());
             PlayerFactory playerFactory = new PlayerFactory(jsonContent, player);
             this.mxPlayer = playerFactory.createMx(ticketMX.getBusTickets(),
                     ticketMX.getScooterTickets(), ticketMX.getTramTickets());
-            Log.i("Startansicht","Busticket: " + mxPlayer.getPosition());
         } catch (NoFreePositionException e) {
-           observers.firePropertyChange("NoFreePosition","","");
+           observers.firePropertyChange("NoFreePosition","","no");
         } catch (JSONParseException e) {
-            observers.firePropertyChange("JSONParseException","","");
+            observers.firePropertyChange("JSONParseException","","no");
         }
-
     }
-    public void hasTurn() {
-        if(counter.getValue()==23 || !ticketDetective.hasTurn()) {
+    public void gameEndsCheck() {
+        if(counter.getValue()==23 || !hasTurn()) {
             observers.firePropertyChange("MXWins",true,false);
         } else if (mxPlayer.getPosition().equals(chosen)) {
             observers.firePropertyChange("DetWins",true,false);
         }
     }
     public void hasTurnMX() {
-        if(ticketMX.hasTurnMX()) {
-            observers.firePropertyChange("NoTicketAvailableException", "", "");
+        // check for every connection of the chosen target if there is a possible transportation
+        int tram = mxPlayer.getTramTickets();
+        int bus = mxPlayer.getBusTickets();
+        int scooter = mxPlayer.getScooterTickets();
+        String position = mxPlayer.getPosition();
+        boolean b=false;
+        try {
+            if (tram > 0) {
+                PointOfInterest poi = graph.poiMap.get(position);
+                for (Connection connection : Objects.requireNonNull(poi).getConnections()) {
+                    if (connection.getTransportMode().equals("tram")) {
+                        b = true;
+                        // MX takes the turn
+                        /*Turn turn = mxPlayer.getTurn();
+                        observers.firePropertyChange("MXTransport","",turn.ticketType());
+                        observers.firePropertyChange("MXPosition","",turn.target());*/
+                        break;
+                    }
+                }
+            }
+            else if (bus > 0) {
+                PointOfInterest poi = graph.poiMap.get(position);
+                for (Connection connection : Objects.requireNonNull(poi).getConnections()) {
+                    if (connection.getTransportMode().equals("bus")) {
+                        b = true;
+                        // MX takes the turn
+                        /*Turn turn = mxPlayer.getTurn();
+                        observers.firePropertyChange("MXTransport","",turn.ticketType());
+                        observers.firePropertyChange("MXPosition","",turn.target());*/
+                        break;
+                    }
+                }
+            }
+            else if (scooter > 0) {
+                PointOfInterest poi = graph.poiMap.get(position);
+                for (Connection connection : Objects.requireNonNull(poi).getConnections()) {
+                    if (connection.getTransportMode().equals("scooter")) {
+                        b = true;
+                        // MX takes the turn
+                        /*Turn turn = mxPlayer.getTurn();
+                        observers.firePropertyChange("MXTransport","",turn.ticketType());
+                        observers.firePropertyChange("MXPosition","",turn.target());*/
+                        break;
+                    }
+                }
+            }
+        if(b) {
+            // MX takes the turn
+            Turn turn = mxPlayer.getTurn();
+            observers.firePropertyChange("MXTransport","",turn.ticketType());
+            observers.firePropertyChange("MXPosition","",turn.target());
+        } else {
+            throw new NoTicketAvailableException();
+        }
+        } catch (NoTicketAvailableException e) {
+            observers.firePropertyChange("NoTicketAvailable", "", "");
         }
     }
     public void getMXPosition() {
         String position = mxPlayer.getPosition();
+        PointOfInterest poi = graph.poiMap.get(position);
         observers.firePropertyChange("getMXPosition",mxPlayer.getPosition(),
-                graph.poiMap.get(position));
+                position + "," + poi.getLatitude() + "," + poi.getLongitude()
+                );
     }
-    public void getGraph() {
-        observers.firePropertyChange("getGraph", "", graph);
-    }
-    public void determineType(String t) {ticketDetective.determineType(t);}
     public void addObservers(PropertyChangeListener observer) {
         observers.addPropertyChangeListener(observer);
+    }
+    public void determineType(String t) {
+        // determine the type of the ticket
+        // MX gets the ticket of the detectives
+        TicketType ticketType = null;
+        try {
+            if (t.equals("escooter")) {
+                // check if there are tickets
+                if (ticketDetective.getScooterTickets()>=1) {
+                    ticketType = TicketType.SCOOTER;
+                    mxPlayer.giveScooterTicket();
+                }
+                else {
+                    throw new ZeroTicketException("escooter");
+                }
+            } else if (t.equals("bus")) {
+                // check if there are tickets
+                if (ticketDetective.getBusTickets()>=1) {
+                    ticketType = TicketType.BUS;
+                    mxPlayer.giveBusTicket();
+                }
+                else throw new ZeroTicketException("bus");
+            } else {
+                // check if there are tickets
+                if(ticketDetective.getTramTickets()>=1) {
+                    ticketType = TicketType.TRAM;
+                    mxPlayer.giveTramTicket();
+                }
+                else throw new ZeroTicketException("tram");
+            }
+            ticketDetective.reduceTickets(String.valueOf(ticketType));
+        } catch (ZeroTicketException e) {
+            observers.firePropertyChange("ZeroTicketException","","");
+        }
+    }
+    public boolean hasTurn() {
+        // check for every connection of the chosen target if there is a possible transportation
+        int tram = ticketDetective.getTramTickets();
+        int bus = ticketDetective.getBusTickets();
+        int scooter = ticketDetective.getScooterTickets();
+        if (tram>0) {
+            PointOfInterest poi = graph.poiMap.get(chosen);
+            for(Connection connection : Objects.requireNonNull(poi).getConnections()) {
+                if (connection.getTransportMode().equals("tram")) {
+                    return(true);
+                }
+            }
+        }
+        if (bus>0) {
+            PointOfInterest poi = graph.poiMap.get(chosen);
+            for(Connection connection : Objects.requireNonNull(poi).getConnections()) {
+                if (connection.getTransportMode().equals("bus")) {
+                    return(true);
+                }
+            }
+        }
+        if (scooter>0) {
+            PointOfInterest poi = graph.poiMap.get(chosen);
+            for(Connection connection : Objects.requireNonNull(poi).getConnections()) {
+                if (connection.getTransportMode().equals("scooter")) {
+                    return(true);
+                }
+            }
+        }
+        return false;
     }
     public void setChosen(String chosen) {
         this.chosen = chosen;
     }
-    public void isPositive() {
-        observers.firePropertyChange("isPositive", false,(boolean) ticketDetective.IsPositive());
+    public void takeTurn() {
+        if(ticketDetective.IsPositive()) {
+            observers.firePropertyChange("NormalTurn",false,true);
+        }
+        else {
+            observers.firePropertyChange("isNegative",true,false);
+        }
+    }
+    public void checkConnection() {
+        observers.firePropertyChange("InvalidConnectionException", "",
+                "exception");
+    }
+    public void checkNoMap() {
+        observers.firePropertyChange("NoMapSelectedException", "",
+                "exception");
     }
 }
