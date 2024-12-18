@@ -37,26 +37,30 @@ public class Model {
         int index = filename.lastIndexOf('.');
         String type = filename.substring(index + 1);
         observers.firePropertyChange("isGeojson", false, type.equals("geojson"));
-        return type.equals("geojson");
+        return type.equals("geoJson");
     }
     public void readInGraph(JsonNode root) {
         // iterate over every point and line
         for (JsonNode jn : root.get("features")) {
+            JsonNode geometry = jn.get("geometry");
+            JsonNode property = jn.get("properties");
             // read type
-            String featureType = jn.get("geometry").get("type").asText();
+            String featureType = geometry.get("type").asText();
             if (featureType.equals("Point")) {
                 //  read coordinates
-                BigDecimal lat = jn.get("geometry").get("coordinates").get(1).decimalValue();
-                BigDecimal lon = jn.get("geometry").get("coordinates").get(0).decimalValue();
+                JsonNode coordinate = geometry.get("coordinates");
+                BigDecimal lat = coordinate.get(1).decimalValue();
+                BigDecimal lon = coordinate.get(0).decimalValue();
                 // read names
-                String name = jn.get("properties").get("name").asText();
+                String name = property.get("name").asText();
                 // add point to data structure
                 graph.addPointOfInterest(name, lat, lon);
             } else if (featureType.equals("LineString")) {
-                String name1 = jn.get("properties").get("routePoints").get("p1").asText();
-                String name2 = jn.get("properties").get("routePoints").get("p2").asText();
+                JsonNode routePoints = property.get("routePoints");
+                String name1 = routePoints.get("p1").asText();
+                String name2 = routePoints.get("p2").asText();
                 JsonNode transportation;
-                transportation = jn.get("properties").get("typeId");
+                transportation = property.get("typeId");
                 for (JsonNode vehicle : transportation) {
                     // in both directions
                     String shortVehicle = String.valueOf(vehicle).substring(1, String.valueOf(vehicle).length() - 1);
@@ -68,6 +72,7 @@ public class Model {
     }
     public void setRandomStart() {
         PointOfInterest p = graph.poiMap.get(graph.startingPoint);
+        assert p != null;
         observers.firePropertyChange("RandomStart", "",
                 p.getName() + ","+p.getLatitude()+","+p.getLongitude());
     }
@@ -93,7 +98,8 @@ public class Model {
         }
     }
     public void gameEndsCheck() {
-        if(counter.getValue()==23 || !hasTurn()) {
+        int max = 23;
+        if(counter.getValue() == max || !hasTurn()) {
             observers.firePropertyChange("MXWins",true,false);
         } else if (mxPlayer.getPosition().equals(chosen)) {
             observers.firePropertyChange("DetWins",true,false);
@@ -119,8 +125,7 @@ public class Model {
                         break;
                     }
                 }
-            }
-            else if (bus > 0) {
+            } else if (bus > 0) {
                 PointOfInterest poi = graph.poiMap.get(position);
                 for (Connection connection : Objects.requireNonNull(poi).getConnections()) {
                     if (connection.getTransportMode().equals("bus")) {
@@ -132,8 +137,7 @@ public class Model {
                         break;
                     }
                 }
-            }
-            else if (scooter > 0) {
+            } else if (scooter > 0) {
                 PointOfInterest poi = graph.poiMap.get(position);
                 for (Connection connection : Objects.requireNonNull(poi).getConnections()) {
                     if (connection.getTransportMode().equals("scooter")) {
@@ -146,14 +150,14 @@ public class Model {
                     }
                 }
             }
-        if(b) {
-            // MX takes the turn
-            Turn turn = mxPlayer.getTurn();
-            observers.firePropertyChange("MXTransport","",turn.ticketType());
-            observers.firePropertyChange("MXPosition","",turn.target());
-        } else {
-            throw new NoTicketAvailableException();
-        }
+            if(b) {
+                // MX takes the turn
+                Turn turn = mxPlayer.getTurn();
+                observers.firePropertyChange("MXTransport","",turn.ticketType());
+                observers.firePropertyChange("MXPosition","",turn.target());
+            } else {
+                throw new NoTicketAvailableException();
+            }
         } catch (NoTicketAvailableException e) {
             observers.firePropertyChange("NoTicketAvailable", "", "");
         }
@@ -161,6 +165,7 @@ public class Model {
     public void getMXPosition() {
         String position = mxPlayer.getPosition();
         PointOfInterest poi = graph.poiMap.get(position);
+        assert poi != null;
         observers.firePropertyChange("getMXPosition",mxPlayer.getPosition(),
                 position + "," + poi.getLatitude() + "," + poi.getLongitude()
                 );
@@ -171,15 +176,14 @@ public class Model {
     public void determineType(String t) {
         // determine the type of the ticket
         // MX gets the ticket of the detectives
-        TicketType ticketType = null;
+        TicketType ticketType;
         try {
             if (t.equals("escooter")) {
                 // check if there are tickets
                 if (ticketDetective.getScooterTickets()>=1) {
                     ticketType = TicketType.SCOOTER;
                     mxPlayer.giveScooterTicket();
-                }
-                else {
+                } else {
                     throw new ZeroTicketException("escooter");
                 }
             } else if (t.equals("bus")) {
@@ -187,15 +191,17 @@ public class Model {
                 if (ticketDetective.getBusTickets()>=1) {
                     ticketType = TicketType.BUS;
                     mxPlayer.giveBusTicket();
+                } else {
+                    throw new ZeroTicketException("bus");
                 }
-                else throw new ZeroTicketException("bus");
             } else {
                 // check if there are tickets
-                if(ticketDetective.getTramTickets()>=1) {
+                if (ticketDetective.getTramTickets()>=1) {
                     ticketType = TicketType.TRAM;
                     mxPlayer.giveTramTicket();
+                } else {
+                    throw new ZeroTicketException("tram");
                 }
-                else throw new ZeroTicketException("tram");
             }
             ticketDetective.reduceTickets(String.valueOf(ticketType));
         } catch (ZeroTicketException e) {
@@ -239,8 +245,7 @@ public class Model {
     public void takeTurn() {
         if(ticketDetective.IsPositive()) {
             observers.firePropertyChange("NormalTurn",false,true);
-        }
-        else {
+        } else {
             observers.firePropertyChange("isNegative",true,false);
         }
     }
