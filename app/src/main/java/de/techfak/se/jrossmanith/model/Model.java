@@ -26,19 +26,6 @@ public class Model {
     // directly read in graph
     public POIGraph graph = new POIGraph();
     String chosen;
-
-    /**
-     * This method checks if a given file is a geojson file.
-     * Returns a boolean value.
-     * @return boolean
-     * @param filename file name
-     */
-    public Boolean isGeojson(String filename) {
-        int index = filename.lastIndexOf('.');
-        String type = filename.substring(index + 1);
-        observers.firePropertyChange("isGeojson", false, type.equals("geojson"));
-        return type.equals("geoJson");
-    }
     public void readInGraph(JsonNode root) {
         // iterate over every point and line
         for (JsonNode jn : root.get("features")) {

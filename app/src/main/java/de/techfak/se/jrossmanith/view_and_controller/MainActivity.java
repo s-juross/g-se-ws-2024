@@ -46,7 +46,7 @@ public class MainActivity extends AppCompatActivity implements PropertyChangeLis
         if (!list.isEmpty()) {
             Log.v(Tag, "All geojson files in the directory maps:");
             for (int i = 0; i < list.size() ; i++) {
-                if (model.isGeojson(list.get(i))) {
+                if (isGeojson(list.get(i))) {
                     lGeo.add(list.get(i));
                     Log.v(Tag, "Folder " + (i+1) + ": " + list.get(i));
                 }
@@ -92,6 +92,18 @@ public class MainActivity extends AppCompatActivity implements PropertyChangeLis
     }
 
     /**
+     * This method checks if a given file is a geojson file.
+     * Returns a boolean value.
+     * @return boolean
+     * @param filename file name
+     */
+    public Boolean isGeojson(String filename) {
+        int index = filename.lastIndexOf('.');
+        String type = filename.substring(index + 1);
+        return type.equals("geojson");
+    }
+
+    /**
      * Return the InputStream of a file inside the assets (for example the geojson Files)
      * Pay attention that the InputStream must be closed after use.
      *
@@ -119,7 +131,7 @@ public class MainActivity extends AppCompatActivity implements PropertyChangeLis
         Spinner spinner = findViewById(R.id.spinner_map);
         String selectedItem =  spinner.getSelectedItem().toString();
         Log.i(Tag, "selected in goToAnotheractivity: " + selectedItem);
-            if (!model.isGeojson(selectedItem)) {
+            if (!isGeojson(selectedItem)) {
                 Log.e(Tag, "NoMapSelected");
                 model.checkNoMap();
             } else {
@@ -133,25 +145,17 @@ public class MainActivity extends AppCompatActivity implements PropertyChangeLis
      * @param propertyChangeEvent A PropertyChangeEvent object describing the event source
      *                            and the property that has changed.
      */
+    @SuppressLint("SetTextI18n")
     @Override
     public void propertyChange(PropertyChangeEvent propertyChangeEvent) {
-        // change urgent!!
-        // here are different cases of property change
-        //TextView playerNameTextView = findViewById(R.id.textView2);
-        //playerNameTextView.setText((String) propertyChangeEvent.getNewValue());
         String propName = propertyChangeEvent.getPropertyName();
-        switch(propName) {
-            case "IsGeojson" :
-                boolean isGeoJson = (boolean) propertyChangeEvent.getNewValue();
-                break;
-            case "NoMapSelectedException":
-                Log.e(Tag, "Es ist keine Karte ausgewählt worden." +
-                        "Bitte wähle eine Karte aus!");
-                TextView error = findViewById(R.id.error_message);
-                error.setText("Es ist keine Karte ausgewählt worden. Bitte wähle eine Karte aus!");
-                break;
-            default:
-                throw new IllegalStateException("Unexpected value: " + propName);
+        if (propName.equals("NoMapSelectedException")) {
+            Log.e(Tag, "Es ist keine Karte ausgewählt worden." +
+                    "Bitte wähle eine Karte aus!");
+            TextView error = findViewById(R.id.error_message);
+            error.setText("Es ist keine Karte ausgewählt worden. Bitte wähle eine Karte aus!");
+        } else {
+            throw new IllegalStateException("Unexpected value: " + propName);
         }
     }
 
