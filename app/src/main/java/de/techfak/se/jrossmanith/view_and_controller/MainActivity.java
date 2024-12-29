@@ -28,7 +28,7 @@ import de.techfak.se.jrossmanith.model.Model;
  * This is the MainActivity that is executed when the app is started.
  */
 public class MainActivity extends AppCompatActivity implements PropertyChangeListener {
-    private static final String Tag = "MainActivity";
+    private final String Tag = "MainActivity";
     private final Model model = new Model();
 
     @Override
@@ -45,10 +45,10 @@ public class MainActivity extends AppCompatActivity implements PropertyChangeLis
 
         if (!list.isEmpty()) {
             Log.v(Tag, "All geojson files in the directory maps:");
-            for (int i = 0; i < list.size() ; i++) {
+            for (int i = 0; i < list.size(); i++) {
                 if (isGeojson(list.get(i))) {
                     lGeo.add(list.get(i));
-                    Log.v(Tag, "Folder " + (i+1) + ": " + list.get(i));
+                    Log.v(Tag, "Folder " + (i + 1) + ": " + list.get(i));
                 }
             }
             ArrayAdapter adapter = new ArrayAdapter(
@@ -150,8 +150,7 @@ public class MainActivity extends AppCompatActivity implements PropertyChangeLis
     public void propertyChange(PropertyChangeEvent propertyChangeEvent) {
         String propName = propertyChangeEvent.getPropertyName();
         if (propName.equals("NoMapSelectedException")) {
-            Log.e(Tag, "Es ist keine Karte ausgewählt worden." +
-                    "Bitte wähle eine Karte aus!");
+            Log.e(Tag, "Es ist keine Karte ausgewählt worden. Bitte wähle eine Karte aus!");
             TextView error = findViewById(R.id.error_message);
             error.setText("Es ist keine Karte ausgewählt worden. Bitte wähle eine Karte aus!");
         } else {

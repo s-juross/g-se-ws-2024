@@ -35,6 +35,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -67,7 +68,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
      */
     @SuppressLint({"SetTextI18n", "MissingInflatedId"})
     @Override
-    protected void onCreate ( Bundle savedInstanceState) {
+    protected void onCreate (Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.startansicht);
         model.addObservers(this);
@@ -240,9 +241,10 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                     TextView counterTextView = findViewById(R.id.counterTextView);
                     counterTextView.setText(String.valueOf(newValue));
                     // display MX in specific rounds
-                    if (newValue == 3 || newValue == 8 || newValue == 13 || newValue == 18) {
+                    int[] visibleRounds = {3, 8, 13, 18};
+                    if (Arrays.stream(visibleRounds).anyMatch(x -> x == newValue)) {
                         model.getMXPosition();
-                    } else if (newValue == 4 || newValue == 9 || newValue == 14 || newValue == 19) {
+                    } else if (Arrays.stream(visibleRounds).anyMatch(x -> x == newValue + 1)) {
                         map.getOverlays().remove(markerMX);
                     }
                 }
@@ -286,7 +288,9 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                     double lat = new Double(re[1]);
                     double ln = new Double(re[2]);
                     Log.i(tag, "lat und lon: " + lat + ", " + ln);
-                    geoPoints.add(new GeoPoint(52.0367271, 8.4930526));
+                    double latUni = 52.0367271;
+                    double lonUni = 8.4930526;
+                    geoPoints.add(new GeoPoint(latUni, lonUni));
                     geoPoints.add(new GeoPoint(lat, ln));
                     // center and zoom to selected point
                     IMapController mapController = map.getController();
@@ -306,10 +310,10 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                     marker.setIcon(ResourcesCompat.getDrawable(getResources(),
                             org.osmdroid.library.R.drawable.person, null));
                     // set new connections
-                    List<Connection> con_start = poiStart.getConnections();
+                    List<Connection> conStart = poiStart.getConnections();
                     spinnerCon = findViewById(R.id.connection_start);
                     ArrayAdapter adapter = new ArrayAdapter(this,
-                            androidx.appcompat.R.layout.support_simple_spinner_dropdown_item, con_start.toArray());
+                            androidx.appcompat.R.layout.support_simple_spinner_dropdown_item, conStart.toArray());
                     spinnerCon.setAdapter(adapter);
                     spinnerCon.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
                         @Override
@@ -432,12 +436,13 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                     Paint paint = line.getOutlinePaint();
                     float width = (float) 2 * Integer.parseInt(hSplit[2]);
                     paint.setStrokeWidth(width);
-                    switch (hSplit[3]) {
+                    String transport = hSplit[3];
+                    switch (transport) {
                         case "escooter" -> paint.setColor(Color.RED);
                         case "tram" -> paint.setColor(Color.GREEN);
                         case "bus" -> paint.setColor(Color.BLUE);
                         default ->
-                                throw new IllegalStateException("Unexpected value: " + hSplit[3]);
+                                throw new IllegalStateException("Unexpected value: " + transport);
                     }
                     // add line to map
                     map.getOverlays().add(line);
