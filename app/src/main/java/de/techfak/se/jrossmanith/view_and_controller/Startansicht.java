@@ -243,10 +243,10 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 TextView counterTextView = findViewById(R.id.counterTextView);
                 counterTextView.setText(String.valueOf(newValue));
                 // display MX in specific rounds
-                int[] VISIBLE_ROUNDS = {3, 8, 13, 18};
-                if (Arrays.stream(VISIBLE_ROUNDS).anyMatch(x -> x == newValue)) {
+                final int[] visibleRounds = {3, 8, 13, 18};
+                if (Arrays.stream(visibleRounds).anyMatch(x -> x == newValue)) {
                     model.getMXPosition();
-                } else if (Arrays.stream(VISIBLE_ROUNDS).anyMatch(x -> x == newValue + 1)) {
+                } else if (Arrays.stream(visibleRounds).anyMatch(x -> x == newValue + 1)) {
                     map.getOverlays().remove(markerMX);
                 }
                 break;
@@ -337,13 +337,13 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 Paint paint = line.getOutlinePaint();
                 float width = (float) 2 * Integer.parseInt(hSplit[2]);
                 paint.setStrokeWidth(width);
-                String TRANSPORT = hSplit[3];
-                switch (TRANSPORT) {
+                final String transport = hSplit[3];
+                switch (transport) {
                     case "escooter" -> paint.setColor(Color.RED);
                     case "tram" -> paint.setColor(Color.GREEN);
                     case "bus" -> paint.setColor(Color.BLUE);
                     default ->
-                            throw new IllegalStateException(TRANSPORT);
+                            throw new IllegalStateException(transport);
                 }
                 // add line to map
                 map.getOverlays().add(line);
@@ -393,9 +393,9 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         double lat = new Double(re[1]);
         double ln = new Double(re[2]);
         Log.i(tag, "lat und lon: " + lat + komma + " " + ln);
-        double LAT_UNI = 52.0367271;
-        double LON_UNI = 8.4930526;
-        geoPoints.add(new GeoPoint(LAT_UNI, LON_UNI));
+        final double latUni = 52.0367271;
+        final double lonUni = 8.4930526;
+        geoPoints.add(new GeoPoint(latUni, lonUni));
         geoPoints.add(new GeoPoint(lat, ln));
         // center and zoom to selected point
         IMapController mapController = map.getController();
@@ -495,7 +495,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         ArrayAdapter adapter;
         List<Connection> conStart;
         str = (String) evt.getNewValue();
-        vr = str.split(",");
+        vr = str.split(komma);
         PointOfInterest poiChosen = model.getGraph().getPoiMap().get(vr[0]);
         // update map
         GeoPoint gpOne = new GeoPoint(poiChosen.getLatitude().doubleValue(),

@@ -13,10 +13,10 @@ import java.util.Random;
  * Klasse für den Graphen, der die POIs und deren Verbindungen speichert
  */
 public class POIGraph {
-    private String startingPoint;
-    private Map<String, PointOfInterest> poiMap;
     Model model;
     String komma = ",";
+    private String startingPoint;
+    private Map<String, PointOfInterest> poiMap;
     public POIGraph() {
         poiMap = new HashMap<>();
     }

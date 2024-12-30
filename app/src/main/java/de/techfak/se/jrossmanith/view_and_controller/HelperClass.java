@@ -1,21 +1,6 @@
 package de.techfak.se.jrossmanith.view_and_controller;
 
-import android.view.View;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
-import android.widget.Spinner;
-
-import org.osmdroid.api.IMapController;
-import org.osmdroid.util.GeoPoint;
-import org.osmdroid.views.overlay.Marker;
-
-import java.beans.PropertyChangeEvent;
-import java.util.List;
-
-import de.techfak.se.jrossmanith.R;
-import de.techfak.se.jrossmanith.model.Connection;
 import de.techfak.se.jrossmanith.model.Model;
-import de.techfak.se.jrossmanith.model.PointOfInterest;
 
 public class HelperClass {
     static final Model model = new Model();

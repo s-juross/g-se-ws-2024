@@ -16,11 +16,6 @@ import de.techfak.gse24.botlib.exceptions.NoFreePositionException;
 import de.techfak.gse24.botlib.exceptions.NoTicketAvailableException;
 
 public class Model {
-    // directly read in graph
-    private POIGraph graph = new POIGraph();
-    private Root root = new Root();
-    private Counter counter = new Counter();
-    private MX mxPlayer;
     PropertyChangeSupport observers = new PropertyChangeSupport(this);
     String chosen;
     // they are initialized when the root is set
@@ -30,6 +25,11 @@ public class Model {
     String tram = "tram";
     String bus = "bus";
     String scooter = "scooter";
+    // directly read in graph
+    private POIGraph graph = new POIGraph();
+    private Root root = new Root();
+    private Counter counter = new Counter();
+    private MX mxPlayer;
     public void readInGraph(JsonNode root) {
         // iterate over every point and line
         for (JsonNode jn : root.get("features")) {
@@ -98,32 +98,32 @@ public class Model {
     }
     public void hasTurnMX() {
         // check for every connection of the chosen target if there is a possible transportation
-        int tram = mxPlayer.getTramTickets();
-        int bus = mxPlayer.getBusTickets();
-        int scooter = mxPlayer.getScooterTickets();
+        int tramTicket = mxPlayer.getTramTickets();
+        int busTicket = mxPlayer.getBusTickets();
+        int scooterTicket = mxPlayer.getScooterTickets();
         String position = mxPlayer.getPosition();
         boolean boo = false;
         try {
-            if (tram > 0) {
+            if (tramTicket > 0) {
                 PointOfInterest poi = graph.getPoiMap().get(position);
                 for (Connection connection : Objects.requireNonNull(poi).getConnections()) {
-                    if (connection.getTransportMode().equals("tram")) {
+                    if (connection.getTransportMode().equals(tram)) {
                         boo = true;
                         break;
                     }
                 }
-            } else if (bus > 0) {
+            } else if (busTicket > 0) {
                 PointOfInterest poi = graph.getPoiMap().get(position);
                 for (Connection connection : Objects.requireNonNull(poi).getConnections()) {
-                    if (connection.getTransportMode().equals("bus")) {
+                    if (connection.getTransportMode().equals(bus)) {
                         boo = true;
                         break;
                     }
                 }
-            } else if (scooter > 0) {
+            } else if (scooterTicket > 0) {
                 PointOfInterest poi = graph.getPoiMap().get(position);
                 for (Connection connection : Objects.requireNonNull(poi).getConnections()) {
-                    if (connection.getTransportMode().equals("scooter")) {
+                    if (connection.getTransportMode().equals(scooter)) {
                         boo = true;
                         break;
                     }
