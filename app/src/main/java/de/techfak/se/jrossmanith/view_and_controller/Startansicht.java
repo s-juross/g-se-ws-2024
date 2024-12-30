@@ -323,6 +323,8 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
             case "DrawLine":
                 String helper = evt.getNewValue().toString();
                 String[] hSplit = helper.split(";");
+                final int TRANSPORT = 3;
+                final String transport = hSplit[TRANSPORT];
                 poiTBD = model.getGraph().getPoiMap().get(hSplit[0]);
                 targetTBD = model.getGraph().getPoiMap().get(hSplit[1]);
                 GeoPoint geoPointOne = new GeoPoint(poiTBD.getLatitude().doubleValue(),
@@ -337,7 +339,6 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 Paint paint = line.getOutlinePaint();
                 float width = (float) 2 * Integer.parseInt(hSplit[2]);
                 paint.setStrokeWidth(width);
-                final String transport = hSplit[3];
                 switch (transport) {
                     case "escooter" -> paint.setColor(Color.RED);
                     case "tram" -> paint.setColor(Color.GREEN);

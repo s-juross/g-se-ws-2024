@@ -165,7 +165,7 @@ public class Model {
                 } else {
                     throw new ZeroTicketException("es");
                 }
-            } else if (type.equals("bus")) {
+            } else if (type.equals(bus)) {
                 // check if there are tickets
                 if (ticketDetective.getBusTickets() >= 1) {
                     ticketType = TicketType.BUS;
@@ -238,9 +238,6 @@ public class Model {
     }
     public Root getRoot() {
         return root;
-    }
-    public void setRoot(Root root) {
-        this.root = root;
     }
     public Counter getCounter() {
         return counter;

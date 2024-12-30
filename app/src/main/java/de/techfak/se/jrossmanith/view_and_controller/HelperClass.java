@@ -1,9 +1,7 @@
 package de.techfak.se.jrossmanith.view_and_controller;
 
-import de.techfak.se.jrossmanith.model.Model;
-
-public class HelperClass {
-    static final Model model = new Model();
+class HelperClass {
+    //static final Model model = new Model();
     /*static void updateMap(PropertyChangeEvent evt) {
         String str;
         String[] vr;
