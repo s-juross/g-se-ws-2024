@@ -26,7 +26,7 @@ public class Root {
         model.ticketMX.readInAllTickets();
         model.readInGraph(root);
         checkForCorruptMap();
-        model.graph.setStartingPoint();
+        model.getGraph().setStartingPoint();
         model.createBot(jsonContent);
     }
     /**
@@ -42,7 +42,7 @@ public class Root {
     public void checkForCorruptMap() {
         try {
             // test for corrupted POIs and try/catch them.
-            model.graph.poiMap.values().stream().filter(poi ->
+            model.getGraph().getPoiMap().values().stream().filter(poi ->
                     poi.getConnections().isEmpty()).forEach(poi -> {
                 throw new CorruptedMapException("Die Karte ist korrupt.");
             });

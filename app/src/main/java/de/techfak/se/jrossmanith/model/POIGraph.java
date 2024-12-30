@@ -13,8 +13,8 @@ import java.util.Random;
  * Klasse für den Graphen, der die POIs und deren Verbindungen speichert
  */
 public class POIGraph {
-    public String startingPoint;
-    public Map<String, PointOfInterest> poiMap;
+    private String startingPoint;
+    private Map<String, PointOfInterest> poiMap;
     Model model;
     String komma = ",";
     public POIGraph() {
@@ -23,7 +23,6 @@ public class POIGraph {
     public POIGraph(JsonNode root) {
         model.readInGraph(root);
     }
-
     /**
      * Methode zum Hinzufügen eines neuen POIs
      * @param name String
@@ -98,6 +97,9 @@ public class POIGraph {
     }
     public String getStartingPoint() {
         return (startingPoint);
+    }
+    public Map<String, PointOfInterest> getPoiMap() {
+        return poiMap;
     }
     public void getPoint(String str, String which) {
         String name = poiMap.get(str).getName();

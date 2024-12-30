@@ -89,14 +89,14 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         Log.i(tag, "Contents of Geojson file " + json + ":");
         BufferedReader br = new BufferedReader(new InputStreamReader(getFileInputStream(json)));
         String jsonContent = br.lines().collect(Collectors.joining());
-        model.root.setModel(model);
-        model.graph.setModel(model);
-        model.counter.setModel(model);
-        model.root.setRoot(jsonContent);
+        model.getRoot().setModel(model);
+        model.getGraph().setModel(model);
+        model.getCounter().setModel(model);
+        model.getRoot().setRoot(jsonContent);
         // display all connections visibly
         model.setRandomStart();
         // display all connections visibly
-        model.graph.drawGraph();
+        model.getGraph().drawGraph();
         // hier Anzahl Tickets anzeigen
         model.setTickets();
         // set icon
@@ -104,7 +104,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 org.osmdroid.library.R.drawable.person, null));
         // center to selected point
         map.getOverlays().add(marker);
-        Log.i(tag, "Position of MX: " + model.mxPlayer.getPosition());
+        Log.i(tag, "Position of MX: " + model.getMxPlayer().getPosition());
         Log.i(tag, "onCreate abgeschlossen!");
     }
     /**
@@ -144,7 +144,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
      */
     public void endMove(View view) {
         // increment counter of rounds
-        model.counter.incValue();
+        model.getCounter().incValue();
         // take MX's turn and catch NoTicketException
         model.hasTurnMX();
         // check if the detective still has tickets and if yes, take the detectives turn
@@ -174,7 +174,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
             // display new target
             start.setText(chosen);
             // display icon on the new chosen position
-            model.graph.updateMap(chosen);
+            model.getGraph().updateMap(chosen);
             // check if game ends
             model.gameEndsCheck();
         }
@@ -294,9 +294,9 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 onBackPressed();
                 break;
             case "normalTurn":
-                Log.i(tag, "Scooter MX " + model.mxPlayer.getScooterTickets());
-                Log.i(tag, "Tram MX " + model.mxPlayer.getTramTickets());
-                Log.i(tag, "Bus MX " + model.mxPlayer.getBusTickets());
+                Log.i(tag, "Scooter MX " + model.getMxPlayer().getScooterTickets());
+                Log.i(tag, "Tram MX " + model.getMxPlayer().getTramTickets());
+                Log.i(tag, "Bus MX " + model.getMxPlayer().getBusTickets());
                 normalTurn();
                 break;
             case "NoTicketAvailable":
@@ -305,7 +305,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
             case "getMXPosition":
                 String str = (String) evt.getNewValue();
                 String[] vr = str.split(komma);
-                PointOfInterest poi = model.graph.poiMap.get(vr[0]);
+                PointOfInterest poi = model.getGraph().getPoiMap().get(vr[0]);
                 double lat = Objects.requireNonNull(poi).getLatitude().doubleValue();
                 double lon = poi.getLongitude().doubleValue();
                 // set marker for the start position
@@ -323,8 +323,8 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
             case "DrawLine":
                 String helper = evt.getNewValue().toString();
                 String[] hSplit = helper.split(";");
-                poiTBD = model.graph.poiMap.get(hSplit[0]);
-                targetTBD = model.graph.poiMap.get(hSplit[1]);
+                poiTBD = model.getGraph().getPoiMap().get(hSplit[0]);
+                targetTBD = model.getGraph().getPoiMap().get(hSplit[1]);
                 GeoPoint geoPointOne = new GeoPoint(poiTBD.getLatitude().doubleValue(),
                         poiTBD.getLongitude().doubleValue());
                 GeoPoint geoPointTwo = new GeoPoint(targetTBD.getLatitude().doubleValue(),
@@ -355,19 +355,19 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 String uv = (String) evt.getNewValue();
                 String[] wr = uv.split(komma);
                 if (st.equals("target")) {
-                    targetTBD = model.graph.poiMap.get(wr[0]);
+                    targetTBD = model.getGraph().getPoiMap().get(wr[0]);
                 } else if (st.equals("poi")) {
-                    poiTBD = model.graph.poiMap.get(wr[0]);
+                    poiTBD = model.getGraph().getPoiMap().get(wr[0]);
                 }
                 break;
             case "getStartingPoint":
-                poiStart = model.graph.poiMap.get(model.graph.startingPoint);
+                poiStart = model.getGraph().getPoiMap().get(model.getGraph().getStartingPoint());
                 break;
             case "JSONParseException":
                 parseException();
                 break;
             case "updateMap":
-                HelperClass.updateMap(evt);
+                updateMap(evt);
                 break;
             case "MXTransport":
                 Log.i(tag, "MX verwendete " + evt.getNewValue() + ".");
@@ -410,7 +410,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         map.getOverlays().add(marker);
         String str = evt.getNewValue().toString();
         String[] vr = str.split(komma);
-        poiStart = model.graph.poiMap.get(model.graph.startingPoint);
+        poiStart = model.getGraph().getPoiMap().get(model.getGraph().getStartingPoint());
         // set icon
         marker.setIcon(ResourcesCompat.getDrawable(getResources(),
                 org.osmdroid.library.R.drawable.person, null));
@@ -449,7 +449,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
     }
 
     private void drawPoint(PropertyChangeEvent evt) {
-        PointOfInterest poi = model.graph.poiMap.get(evt.getNewValue());
+        PointOfInterest poi = model.getGraph().getPoiMap().get(evt.getNewValue());
         double la = Objects.requireNonNull(poi).getLatitude().doubleValue();
         double lo = poi.getLongitude().doubleValue();
         GeoPoint geoP = new GeoPoint(la, lo);
@@ -487,5 +487,43 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 .setPositiveButton(okay, ((dialog, id) -> finish()));
         AlertDialog alert = builder.create();
         alert.show();
+    }
+
+    private void updateMap(PropertyChangeEvent evt) {
+        String str;
+        String[] vr;
+        ArrayAdapter adapter;
+        List<Connection> conStart;
+        str = (String) evt.getNewValue();
+        vr = str.split(",");
+        PointOfInterest poiChosen = model.getGraph().getPoiMap().get(vr[0]);
+        // update map
+        GeoPoint gpOne = new GeoPoint(poiChosen.getLatitude().doubleValue(),
+                poiChosen.getLongitude().doubleValue());
+        // remove old point
+        Startansicht.geoPoints.remove(0);
+        // add new point
+        Startansicht.geoPoints.add(gpOne);
+        // center to selected point
+        IMapController finalMapController = Startansicht.map.getController();
+        Startansicht.map.post(() -> finalMapController.setCenter(Startansicht.geoPoints.get(1)));
+        Startansicht.map.getOverlays().remove(Startansicht.marker);
+        Startansicht.marker.setPosition(Startansicht.geoPoints.get(1));
+        Startansicht.marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+        Startansicht.map.getOverlays().add(Startansicht.marker);
+        // get the next chosen point
+        conStart = poiChosen.getConnections();
+        Spinner spinnerCon = findViewById(R.id.connection_start);
+        adapter = new ArrayAdapter(this,
+                androidx.appcompat.R.layout.support_simple_spinner_dropdown_item,
+                conStart.toArray());
+        spinnerCon.setAdapter(adapter);
+        spinnerCon.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+            }
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
     }
 }

@@ -19,7 +19,7 @@ import de.techfak.se.jrossmanith.model.PointOfInterest;
 
 public class HelperClass {
     static final Model model = new Model();
-    static void updateMap(PropertyChangeEvent evt) {
+    /*static void updateMap(PropertyChangeEvent evt) {
         String str;
         String[] vr;
         ArrayAdapter adapter;
@@ -55,5 +55,5 @@ public class HelperClass {
             public void onNothingSelected(AdapterView<?> parent) {
             }
         });
-    }
+    }*/
 }
