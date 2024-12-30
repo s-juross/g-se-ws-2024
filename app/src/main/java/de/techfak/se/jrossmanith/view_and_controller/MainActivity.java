@@ -28,7 +28,7 @@ import de.techfak.se.jrossmanith.model.Model;
  * This is the MainActivity that is executed when the app is started.
  */
 public class MainActivity extends AppCompatActivity implements PropertyChangeListener {
-    private final String Tag = "MainActivity";
+    private final String tag = "MainActivity";
     private final Model model = new Model();
 
     @Override
@@ -44,11 +44,11 @@ public class MainActivity extends AppCompatActivity implements PropertyChangeLis
         Spinner spinner = findViewById(R.id.spinner_map);
 
         if (!list.isEmpty()) {
-            Log.v(Tag, "All geojson files in the directory maps:");
+            Log.v(tag, "All geojson files in the directory maps:");
             for (int i = 0; i < list.size(); i++) {
                 if (isGeojson(list.get(i))) {
                     lGeo.add(list.get(i));
-                    Log.v(Tag, "Folder " + (i + 1) + ": " + list.get(i));
+                    Log.v(tag, "Folder " + (i + 1) + ": " + list.get(i));
                 }
             }
             ArrayAdapter adapter = new ArrayAdapter(
@@ -65,7 +65,7 @@ public class MainActivity extends AppCompatActivity implements PropertyChangeLis
                 }
             });
         } else {
-            Log.v(Tag, "The directory maps is empty.");
+            Log.v(tag, "The directory maps is empty.");
         }
     }
 
@@ -122,7 +122,7 @@ public class MainActivity extends AppCompatActivity implements PropertyChangeLis
     }
 
     /**
-     * onClick for a button "endMove"
+     * onClick for a button "endMove".
      * sets the transition for a new activity
      * @param view View
      */
@@ -130,9 +130,9 @@ public class MainActivity extends AppCompatActivity implements PropertyChangeLis
     public void goToAnotherActivity(View view) {
         Spinner spinner = findViewById(R.id.spinner_map);
         String selectedItem =  spinner.getSelectedItem().toString();
-        Log.i(Tag, "selected in goToAnotheractivity: " + selectedItem);
+        Log.i(tag, "selected in goToAnotheractivity: " + selectedItem);
             if (!isGeojson(selectedItem)) {
-                Log.e(Tag, "NoMapSelected");
+                Log.e(tag, "NoMapSelected");
                 model.checkNoMap();
             } else {
                 Intent intent = new Intent(this, Startansicht.class);
@@ -150,7 +150,7 @@ public class MainActivity extends AppCompatActivity implements PropertyChangeLis
     public void propertyChange(PropertyChangeEvent propertyChangeEvent) {
         String propName = propertyChangeEvent.getPropertyName();
         if (propName.equals("NoMapSelectedException")) {
-            Log.e(Tag, "Es ist keine Karte ausgewählt worden. Bitte wähle eine Karte aus!");
+            Log.e(tag, "Es ist keine Karte ausgewählt worden.");
             TextView error = findViewById(R.id.error_message);
             error.setText("Es ist keine Karte ausgewählt worden. Bitte wähle eine Karte aus!");
         } else {
