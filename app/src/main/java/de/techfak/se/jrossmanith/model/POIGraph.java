@@ -64,7 +64,7 @@ public class POIGraph {
                             int newNumber = numberTargets - count + 1;
                             String newValue = poiP.getName() + helper + target.getName() + helper
                             + newNumber + helper + con.getTransportMode();
-                            model.observers.firePropertyChange("DrawLine", "",
+                            model.getObservers().firePropertyChange("DrawLine", "",
                                     newValue);
                             // now you found the right connections
                             count++;
@@ -76,14 +76,14 @@ public class POIGraph {
         }
         for (PointOfInterest poi : array) {
             // Draw the poi on the map
-            model.observers.firePropertyChange("DrawPoint", "", poi.getName());
+            model.getObservers().firePropertyChange("DrawPoint", "", poi.getName());
         }
     }
     public void updateMap(String str) {
         String name = poiMap.get(str).getName();
         BigDecimal lat = poiMap.get(str).getLatitude();
         BigDecimal ln =  poiMap.get(str).getLongitude();
-        model.observers.firePropertyChange("updateMap", "which", name
+        model.getObservers().firePropertyChange("updateMap", "which", name
                 + komma + lat.toString() + komma + ln.toString());
     }
     public void setStartingPoint() {
@@ -93,7 +93,6 @@ public class POIGraph {
         Random random = new Random();
         int rand = random.nextInt(array.size());
         this.startingPoint = array.get(rand);
-        // set random starting point
     }
     public String getStartingPoint() {
         return (startingPoint);
@@ -105,7 +104,7 @@ public class POIGraph {
         String name = poiMap.get(str).getName();
         BigDecimal lat = poiMap.get(str).getLatitude();
         BigDecimal ln =  poiMap.get(str).getLongitude();
-        model.observers.firePropertyChange("getPoint", which, name + komma + lat.toString() + komma + ln.toString());
+        model.getObservers().firePropertyChange("getPoint", which, name + komma + lat.toString() + komma + ln.toString());
     }
     public void setModel(Model model) {
         this.model = model;

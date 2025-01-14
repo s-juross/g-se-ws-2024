@@ -66,11 +66,7 @@ public class Ticket {
         featureType = featureType.substring(1, featureType.length() - 1);
         tramTickets = Integer.parseInt((featureType));    }
     public boolean isPositive() {
-        if (busTickets >= 0 && scooterTickets >= 0 && tramTickets >= 0) {
-            return (true);
-        } else {
-            return (false);
-        }
+        return busTickets >= 0 && scooterTickets >= 0 && tramTickets >= 0;
     }
     public void reduceTickets(String trans) {
         if (trans.equals("Bus")) {

@@ -47,7 +47,7 @@ public class Root {
                 throw new CorruptedMapException("Die Karte ist korrupt.");
             });
         } catch (CorruptedMapException c) {
-            model.observers.firePropertyChange("MapCorrupt",
+            model.getObservers().firePropertyChange("MapCorrupt",
                     false, true);
         }
     }

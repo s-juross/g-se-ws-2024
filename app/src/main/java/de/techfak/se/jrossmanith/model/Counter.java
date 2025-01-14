@@ -6,7 +6,7 @@ public class Counter {
     public void incValue() {
         int oldValue = value;
         value++;
-        model.observers.firePropertyChange("value", oldValue, value);
+        model.getObservers().firePropertyChange("value", oldValue, value);
     }
 
     public int getValue() {

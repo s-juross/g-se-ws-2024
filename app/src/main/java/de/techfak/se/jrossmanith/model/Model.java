@@ -16,7 +16,6 @@ import de.techfak.gse24.botlib.exceptions.NoFreePositionException;
 import de.techfak.gse24.botlib.exceptions.NoTicketAvailableException;
 
 public class Model {
-    PropertyChangeSupport observers = new PropertyChangeSupport(this);
     String chosen;
     // they are initialized when the root is set
     Ticket ticketDetective = null;
@@ -24,7 +23,8 @@ public class Model {
     String komma = ",";
     String tram = "tram";
     String bus = "bus";
-    String scooter = "scooter";
+    String scooter = "escooter";
+    private PropertyChangeSupport observers = new PropertyChangeSupport(this);
     // directly read in graph
     private POIGraph graph = new POIGraph();
     private Root root = new Root();
@@ -96,7 +96,7 @@ public class Model {
             observers.firePropertyChange("DetWins", true, false);
         }
     }
-    public void hasTurnMX() {
+    public void takeTurnMX() {
         // check for every connection of the chosen target if there is a possible transportation
         int tramTicket = mxPlayer.getTramTickets();
         int busTicket = mxPlayer.getBusTickets();
@@ -151,6 +151,12 @@ public class Model {
     }
     public void addObservers(PropertyChangeListener observer) {
         observers.addPropertyChangeListener(observer);
+    }
+    public void removeObservers(PropertyChangeListener observer) {
+        observers.removePropertyChangeListener(observer);
+    }
+    public PropertyChangeSupport getObservers() {
+        return(observers);
     }
     public void determineType(String type) {
         // determine the type of the ticket
@@ -230,11 +236,11 @@ public class Model {
     }
     public void checkConnection() {
         observers.firePropertyChange("InvalidConnectionException", "",
-                "invalidexception");
+                "invalid");
     }
     public void checkNoMap() {
         observers.firePropertyChange("NoMapSelectedException", "",
-                "nomapexception");
+                "no map");
     }
     public Root getRoot() {
         return root;

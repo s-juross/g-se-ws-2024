@@ -57,12 +57,11 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
     Spinner spinnerCon;
     private PointOfInterest poiTBD;
     private PointOfInterest targetTBD;
-    private final Model model = new Model();
-    private final String tag = "Startansicht";
+    private Model model = new Model();
+    private String tag = "Startansicht";
     private Marker markerMX;
     private String okay = "Okay";
     private String komma = ",";
-    private String mx = "MX";
     /**
      * @param savedInstanceState If the activity is being re-initialized after
      *                           previously being shut down then this Bundle contains the data it most
@@ -86,14 +85,15 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         map.setMultiTouchControls(true);
         // read in file
         String json = "maps/" + getIntent().getStringExtra("Json");
-        Log.i(tag, "Contents of Geojson file " + json + ":");
         BufferedReader br = new BufferedReader(new InputStreamReader(getFileInputStream(json)));
         String jsonContent = br.lines().collect(Collectors.joining());
         model.getRoot().setModel(model);
         model.getGraph().setModel(model);
         model.getCounter().setModel(model);
+        // reads tickets, reads in graph, check for corrupt graph and set random starting point
+        // and creates bot
         model.getRoot().setRoot(jsonContent);
-        // display all connections visibly
+        // display starting point visibly
         model.setRandomStart();
         // display all connections visibly
         model.getGraph().drawGraph();
@@ -104,8 +104,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 org.osmdroid.library.R.drawable.person, null));
         // center to selected point
         map.getOverlays().add(marker);
-        Log.i(tag, "Position of MX: " + model.getMxPlayer().getPosition());
-        Log.i(tag, "onCreate abgeschlossen!");
+        Log.i(tag, "Starting position of MX: " + model.getMxPlayer().getPosition());
     }
     /**
      * OnClick for the Button Zurück
@@ -116,7 +115,13 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setTitle("Möchtest du das Spiel beenden?")
                 .setMessage("Wähle bitte Ja oder Nein aus.")
-                .setPositiveButton("Ja", ((dialog, id) -> finish()))
+                .setPositiveButton("Ja", ((dialog, id) -> {
+                    // remove all properties of the game
+                    model.removeObservers(this);
+                    map.getOverlays().remove(marker);
+                    geoPoints.clear();
+                    finish();
+                }))
                 .setNegativeButton("Nein", ((dialog, which) -> {}));
         AlertDialog alert = builder.create();
         alert.show();
@@ -143,25 +148,26 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
      * @param view View
      */
     public void endMove(View view) {
+        Log.i(tag, "Click!");
         // increment counter of rounds
         model.getCounter().incValue();
         // take MX's turn and catch NoTicketException
-        model.hasTurnMX();
+        model.takeTurnMX();
+        //Log.i(tag, "Position of MX: " + model.getMxPlayer().getPosition());
         // check if the detective still has tickets and if yes, take the detectives turn
         model.takeTurn();
-        Log.i(tag, "endMove abgeschlossen!");
     }
     public void normalTurn() {
         // get selected element
         String chosen = spinnerCon.getSelectedItem().toString();
-        String tr = chosen.split(": | ->")[1];
+        String ticketType = chosen.split(": | ->")[1];
         // determine the type of the ticket. MX gets the ticket of the detectives.
         // AND reduce the ticket amount of the chosen transportation by 1
-        model.determineType(tr);
+        model.determineType(ticketType);
         // this is the target position
         chosen = chosen.split("-> ")[1];
         model.setChosen(chosen);
-        Log.i(tag, "Ticket type chosen by the detective: " + tr);
+        Log.i(tag, "Ticket type chosen by the detective: " + ticketType);
         // hier Anzahl Tickets anzeigen
         model.setTickets();
         // overwrite starting point
@@ -178,7 +184,6 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
             // check if game ends
             model.gameEndsCheck();
         }
-        Log.i(tag, "normalTurn abgeschlossen!");
     }
     public void gameEnds(String winner) {
         // display position of MX visibly
@@ -190,7 +195,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 .setPositiveButton("Nice", ((dialog, id) -> {}));
         AlertDialog alert = builder.create();
         alert.show();
-        // Zeige den zweiten Dialog, wenn der erste geschlossen wird
+        // show the second dialog when the first one is closed
         alert.setOnDismissListener(dialog -> onBackPressed());
 
     }
@@ -211,6 +216,12 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
     protected void onPause() {
         super.onPause();
         map.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        model.removeObservers(this);
+        super.onDestroy();
     }
 
     /**
@@ -237,6 +248,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
      */
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
+        String mx = "MX";
         switch (evt.getPropertyName()) {
             case "value":
                 int newValue = (int) evt.getNewValue();
@@ -244,14 +256,15 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 counterTextView.setText(String.valueOf(newValue));
                 // display MX in specific rounds
                 final int[] visibleRounds = {3, 8, 13, 18};
+                final int[] afterVisibleRounds = {4, 9, 14, 19};
                 if (Arrays.stream(visibleRounds).anyMatch(x -> x == newValue)) {
                     model.getMXPosition();
-                } else if (Arrays.stream(visibleRounds).anyMatch(x -> x == newValue + 1)) {
+                } else if (Arrays.stream(afterVisibleRounds).anyMatch(x -> x == newValue)) {
                     map.getOverlays().remove(markerMX);
                 }
                 break;
             case "MapCorrupt":
-                juliane();
+                mapCorrupt();
                 break;
             case "getDetectiveBusTickets":
                 TextView busTicket = findViewById(R.id.busTicket);
@@ -267,6 +280,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 break;
             case "RandomStart":
                 randomStart(evt);
+
                 break;
             case "NoFreePosition":
                 AlertDialog.Builder builder = new AlertDialog.Builder(this);
@@ -282,6 +296,8 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 gameEnds(mx);
                 break;
             case "DetWins":
+                // center on detective
+                manualCentering(findViewById(R.id.map));
                 // game ends...
                 gameEnds("The detective");
                 break;
@@ -294,9 +310,9 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 onBackPressed();
                 break;
             case "normalTurn":
-                Log.i(tag, "Scooter MX " + model.getMxPlayer().getScooterTickets());
-                Log.i(tag, "Tram MX " + model.getMxPlayer().getTramTickets());
-                Log.i(tag, "Bus MX " + model.getMxPlayer().getBusTickets());
+                Log.i(tag, "MX Scooter: " + model.getMxPlayer().getScooterTickets() +
+                        " Tram: " + model.getMxPlayer().getTramTickets() + " Bus: " +
+                        model.getMxPlayer().getBusTickets());
                 normalTurn();
                 break;
             case "NoTicketAvailable":
@@ -327,9 +343,9 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 final String transport = hSplit[cTRANSPORT];
                 poiTBD = model.getGraph().getPoiMap().get(hSplit[0]);
                 targetTBD = model.getGraph().getPoiMap().get(hSplit[1]);
-                GeoPoint geoPointOne = new GeoPoint(poiTBD.getLatitude().doubleValue(),
+                GeoPoint geoPointOne = new GeoPoint(Objects.requireNonNull(poiTBD).getLatitude().doubleValue(),
                         poiTBD.getLongitude().doubleValue());
-                GeoPoint geoPointTwo = new GeoPoint(targetTBD.getLatitude().doubleValue(),
+                GeoPoint geoPointTwo = new GeoPoint(Objects.requireNonNull(targetTBD).getLatitude().doubleValue(),
                         targetTBD.getLongitude().doubleValue());
                 List<GeoPoint> gp = new ArrayList<>();
                 gp.add(geoPointOne);
@@ -388,12 +404,13 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         // set starting point
         TextView start = findViewById(R.id.startingpoint);
         String rnew = (String) evt.getNewValue();
-        String[] re = rnew.split(komma);
-        start.setText(re[0]);
+        String[] rnewSplit = rnew.split(komma);
+        start.setText(rnewSplit[0]);
         // display all available POIs
-        double lat = new Double(re[1]);
-        double ln = new Double(re[2]);
-        Log.i(tag, "lat und lon: " + lat + komma + " " + ln);
+        double lat = Double.parseDouble(rnewSplit[1]);
+        double ln = Double.parseDouble(rnewSplit[2]);
+        Log.i(tag, "Lat und lon of the detective: " + lat + komma + " " + ln);
+        Log.i(tag, "Position of the detective: " + rnewSplit[0]);
         final double latUni = 52.0367271;
         final double lonUni = 8.4930526;
         geoPoints.add(new GeoPoint(latUni, lonUni));
@@ -409,8 +426,6 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         marker.setPosition(geoPoints.get(1));
         marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
         map.getOverlays().add(marker);
-        String str = evt.getNewValue().toString();
-        String[] vr = str.split(komma);
         poiStart = model.getGraph().getPoiMap().get(model.getGraph().getStartingPoint());
         // set icon
         marker.setIcon(ResourcesCompat.getDrawable(getResources(),
@@ -449,6 +464,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         alert.show();
     }
 
+    /** @noinspection SuspiciousMethodCalls*/
     private void drawPoint(PropertyChangeEvent evt) {
         PointOfInterest poi = model.getGraph().getPoiMap().get(evt.getNewValue());
         double la = Objects.requireNonNull(poi).getLatitude().doubleValue();
@@ -480,8 +496,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         alert.show();
     }
 
-
-    private void juliane() {
+    private void mapCorrupt() {
         Log.e(tag, "CorruptedMapException");
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setTitle("Die Karte ist korrupt. Bitte wähle eine andere!")
@@ -499,19 +514,19 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         vr = str.split(komma);
         PointOfInterest poiChosen = model.getGraph().getPoiMap().get(vr[0]);
         // update map
-        GeoPoint gpOne = new GeoPoint(poiChosen.getLatitude().doubleValue(),
+        GeoPoint gpOne = new GeoPoint(Objects.requireNonNull(poiChosen).getLatitude().doubleValue(),
                 poiChosen.getLongitude().doubleValue());
         // remove old point
-        Startansicht.geoPoints.remove(0);
+        geoPoints.remove(0);
         // add new point
-        Startansicht.geoPoints.add(gpOne);
+        geoPoints.add(gpOne);
         // center to selected point
-        IMapController finalMapController = Startansicht.map.getController();
-        Startansicht.map.post(() -> finalMapController.setCenter(Startansicht.geoPoints.get(1)));
-        Startansicht.map.getOverlays().remove(Startansicht.marker);
-        Startansicht.marker.setPosition(Startansicht.geoPoints.get(1));
-        Startansicht.marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
-        Startansicht.map.getOverlays().add(Startansicht.marker);
+        IMapController finalMapController = map.getController();
+        map.post(() -> finalMapController.setCenter(geoPoints.get(1)));
+        map.getOverlays().remove(marker);
+        marker.setPosition(geoPoints.get(1));
+        marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+        map.getOverlays().add(marker);
         // get the next chosen point
         conStart = poiChosen.getConnections();
         Spinner spinnerCon = findViewById(R.id.connection_start);
