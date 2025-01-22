@@ -104,7 +104,8 @@ public class POIGraph {
         String name = poiMap.get(str).getName();
         BigDecimal lat = poiMap.get(str).getLatitude();
         BigDecimal ln =  poiMap.get(str).getLongitude();
-        model.getObservers().firePropertyChange("getPoint", which, name + komma + lat.toString() + komma + ln.toString());
+        model.getObservers().firePropertyChange("getPoint", which, name +
+                komma + lat.toString() + komma + ln.toString());
     }
     public void setModel(Model model) {
         this.model = model;

@@ -49,20 +49,56 @@ import de.techfak.se.jrossmanith.model.PointOfInterest;
  * The class Startansicht manages the game activity.
  */
 public class Startansicht extends AppCompatActivity implements PropertyChangeListener {
+    /**
+     * list of GeoPoints for visualization.
+     */
     static List<GeoPoint> geoPoints = new ArrayList<>();
+    /**
+     * map of Bielefeld.
+     */
     static MapView map = null;
+    /**
+     * marker of the detective.
+     */
     static Marker marker;
-    // this is the random starting point
+    /**
+     * this is the random starting point.
+     */
     PointOfInterest poiStart;
+    /**
+     * spinner which contains the destinations of the current position.
+     */
     Spinner spinnerCon;
+    /**
+     * current start for the line to be drawn.
+     */
     private PointOfInterest poiTBD;
+    /**
+     * current target for the line to be drawn.
+     */
     private PointOfInterest targetTBD;
+    /**
+     * Model for MVC.
+     */
     private Model model = new Model();
+    /**
+     * Tag for Logging.
+     */
     private String tag = "Startansicht";
+    /**
+     * marker of MX.
+     */
     private Marker markerMX;
+    /**
+     * String okay for communication via logging
+     */
     private String okay = "Okay";
+    /**
+     * String komma for communication via logging
+     */
     private String komma = ",";
     /**
+     * The methode onCreate initiates the game.
      * @param savedInstanceState If the activity is being re-initialized after
      *                           previously being shut down then this Bundle contains the data it most
      *                           recently supplied in {@link #onSaveInstanceState}.
@@ -107,7 +143,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         Log.i(tag, "Starting position of MX: " + model.getMxPlayer().getPosition());
     }
     /**
-     * OnClick for the Button Zurück
+     * OnClick for the Button Zurück.
      */
     @SuppressLint("MissingSuperCall")
     @Override
@@ -128,7 +164,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
     }
 
     /**
-     * reads in a geojson file
+     * reads in a geojson file.
      * @param path path to file
      * @return InputStream of file
      */
@@ -144,7 +180,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
     }
 
     /**
-     * ends the move and refreshes the POI, and the map
+     * ends the move and refreshes the POI, and the map.
      * @param view View
      */
     public void endMove(View view) {
@@ -157,6 +193,10 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         // check if the detective still has tickets and if yes, take the detectives turn
         model.takeTurn();
     }
+
+    /**
+     * method for the usual normal turn of MX and the detective.
+     */
     public void normalTurn() {
         // get selected element
         String chosen = spinnerCon.getSelectedItem().toString();
@@ -170,9 +210,12 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         Log.i(tag, "Ticket type chosen by the detective: " + ticketType);
         // hier Anzahl Tickets anzeigen
         model.setTickets();
-        // overwrite starting point
+        // overwrite starting point, but first check if the target is different to the current position
+        isValidTurn(chosen);
+    }
+
+    public void isValidTurn(String chosen) {
         TextView start = findViewById(R.id.startingpoint);
-        // check if the target is different to the current position
         if (start.getText().equals(chosen)) {
             Log.e(tag, "InvalidConnection");
             //model.checkConnection();
@@ -185,6 +228,11 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
             model.gameEndsCheck();
         }
     }
+
+    /**
+     * method which is called when the game ends.
+     * @param winner
+     */
     public void gameEnds(String winner) {
         // display position of MX visibly
         showMX();
@@ -201,7 +249,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
     }
 
     /**
-     * onResume
+     * onResume.
      */
     @Override
     protected void onResume() {
@@ -210,7 +258,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
     }
 
     /**
-     * onPause
+     * onPause.
      */
     @Override
     protected void onPause() {
@@ -218,6 +266,9 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         map.onPause();
     }
 
+    /**
+     * onDestroy.
+     */
     @Override
     protected void onDestroy() {
         model.removeObservers(this);
@@ -225,9 +276,8 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
     }
 
     /**
-     * Manual View
+     * Manual View.
      * @param view
-     * .
      */
     public void manualCentering(View view) {
         // center to selected point
@@ -243,6 +293,7 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
     }
 
     /**
+     * The methode handles all MVC stuff.
      * @param evt A PropertyChangeEvent object describing the event source
      *            and the property that has changed.
      */
@@ -310,9 +361,9 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
                 onBackPressed();
                 break;
             case "normalTurn":
-                Log.i(tag, "MX Scooter: " + model.getMxPlayer().getScooterTickets() +
-                        " Tram: " + model.getMxPlayer().getTramTickets() + " Bus: " +
-                        model.getMxPlayer().getBusTickets());
+                Log.i(tag, "MX Scooter: " + model.getMxPlayer().getScooterTickets()
+                        + " Tram: " + model.getMxPlayer().getTramTickets() + " Bus: "
+                        + model.getMxPlayer().getBusTickets());
                 normalTurn();
                 break;
             case "NoTicketAvailable":
@@ -464,7 +515,10 @@ public class Startansicht extends AppCompatActivity implements PropertyChangeLis
         alert.show();
     }
 
-    /** @noinspection SuspiciousMethodCalls*/
+    /**
+     * Draws on the map.
+     *  @noinspection SuspiciousMethodCalls
+     *  */
     private void drawPoint(PropertyChangeEvent evt) {
         PointOfInterest poi = model.getGraph().getPoiMap().get(evt.getNewValue());
         double la = Objects.requireNonNull(poi).getLatitude().doubleValue();

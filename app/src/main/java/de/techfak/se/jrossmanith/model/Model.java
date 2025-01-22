@@ -156,14 +156,14 @@ public class Model {
         observers.removePropertyChangeListener(observer);
     }
     public PropertyChangeSupport getObservers() {
-        return(observers);
+        return (observers);
     }
     public void determineType(String type) {
         // determine the type of the ticket
         // MX gets the ticket of the detectives
         TicketType ticketType;
         try {
-            if (type.equals("escooter")) {
+            if (type.equals(scooter)) {
                 // check if there are tickets
                 if (ticketDetective.getScooterTickets() >= 1) {
                     ticketType = TicketType.SCOOTER;

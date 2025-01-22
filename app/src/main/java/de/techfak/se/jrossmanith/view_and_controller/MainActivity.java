@@ -142,6 +142,7 @@ public class MainActivity extends AppCompatActivity implements PropertyChangeLis
     }
 
     /**
+     * The methode propertyChange handles the MVC stuff.
      * @param propertyChangeEvent A PropertyChangeEvent object describing the event source
      *                            and the property that has changed.
      */
