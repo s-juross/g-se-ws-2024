@@ -10,12 +10,24 @@ import java.util.Objects;
 import java.util.Random;
 
 /**
- * Klasse für den Graphen, der die POIs und deren Verbindungen speichert
+ * Klasse für den Graphen, der die POIs und deren Verbindungen speichert.
  */
 public class POIGraph {
+    /**
+     * Model for MVC.
+     */
     Model model;
+    /**
+     * String for communication via logging.
+     */
     String komma = ",";
+    /**
+     * starting point.
+     */
     private String startingPoint;
+    /**
+     * Map saves all POI from graph.
+     */
     private Map<String, PointOfInterest> poiMap;
     public POIGraph() {
         poiMap = new HashMap<>();
@@ -23,8 +35,9 @@ public class POIGraph {
     public POIGraph(JsonNode root) {
         model.readInGraph(root);
     }
+
     /**
-     * Methode zum Hinzufügen eines neuen POIs
+     * Methode zum Hinzufügen eines neuen POIs.
      * @param name String
      * @param latitude BigDecimal
      * @param longitude BigDecimal
@@ -35,11 +48,12 @@ public class POIGraph {
             poiMap.put(name, poi);
         }
     }
+
     /**
+     * Methode zum Hinzufügen einer Verbindung zwischen zwei POIs.
      * @param fromPOIName String
      * @param toPOIName String
      * @param transportMode String
-     * Methode zum Hinzufügen einer Verbindung zwischen zwei POIs
      */
     public void addConnection(String fromPOIName, String toPOIName, String transportMode) {
         PointOfInterest fromPOI = poiMap.get(fromPOIName);
@@ -50,6 +64,10 @@ public class POIGraph {
             fromPOI.addConnection(connection);
         }
     }
+
+    /**
+     * Method to draw graph with connection to the view.
+     */
     public void drawGraph() {
         String helper = ";";
         ArrayList<PointOfInterest> array = new ArrayList<>();
@@ -79,6 +97,11 @@ public class POIGraph {
             model.getObservers().firePropertyChange("DrawPoint", "", poi.getName());
         }
     }
+
+    /**
+     * Method to update the map.
+     * @param str
+     */
     public void updateMap(String str) {
         String name = poiMap.get(str).getName();
         BigDecimal lat = poiMap.get(str).getLatitude();
@@ -86,6 +109,10 @@ public class POIGraph {
         model.getObservers().firePropertyChange("updateMap", "which", name
                 + komma + lat.toString() + komma + ln.toString());
     }
+
+    /**
+     * method to set the starting point randomly.
+     */
     public void setStartingPoint() {
         // array contains all POIs
         ArrayList<String> array = new ArrayList<>(poiMap.keySet());
@@ -94,6 +121,11 @@ public class POIGraph {
         int rand = random.nextInt(array.size());
         this.startingPoint = array.get(rand);
     }
+
+    /**
+     * returns starting point.
+     * @return String
+     */
     public String getStartingPoint() {
         return (startingPoint);
     }
@@ -104,8 +136,8 @@ public class POIGraph {
         String name = poiMap.get(str).getName();
         BigDecimal lat = poiMap.get(str).getLatitude();
         BigDecimal ln =  poiMap.get(str).getLongitude();
-        model.getObservers().firePropertyChange("getPoint", which, name +
-                komma + lat.toString() + komma + ln.toString());
+        model.getObservers().firePropertyChange("getPoint", which, name
+                + komma + lat.toString() + komma + ln.toString());
     }
     public void setModel(Model model) {
         this.model = model;
