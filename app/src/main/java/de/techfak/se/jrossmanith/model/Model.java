@@ -254,4 +254,8 @@ public class Model {
     public POIGraph getGraph() {
         return graph;
     }
+    public Ticket getTicketDetective() {
+        return ticketDetective;
+    }
+
 }
